@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual do Colaborador - CR Santos</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #172c40;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+header {
+    padding: 20px 10px;
+}
+
+h1 {
+    font-size: 23px;
+    margin: 5px;
+}
+
+#book-container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 15px auto;
+    display: flex;
+    justify-content: center;
+}
+
+#book {
+    margin: auto;
+}
+
+.page {
+    background: white;
+    overflow: hidden;
+}
+
+.page canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.controls {
+    margin: 20px auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+button {
+    background: #e5b94c;
+    color: #172c40;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #f5d47c;
+}
+
+#status {
+    margin: 15px;
+    font-size: 14px;
+}
+
+footer {
+    padding: 15px;
+    font-size: 12px;
+    color: #d5dce3;
+}
+
+@media (max-width: 600px) {
+    h1 { font-size: 18px; }
+    button { padding: 10px 14px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>MANUAL DO COLABORADOR</h1>
+    <p>CONSÓRCIO CR SANTOS</p>
+</header>
+
+<div id="status">Carregando seu manual...</div>
+
+<div id="book-container">
+    <div id="book"></div>
+</div>
+
+<div class="controls">
+    <button onclick="previousPage()">❮ Anterior</button>
+    <span id="page-number">Página 1</span>
+    <button onclick="nextPage()">Próxima ❯</button>
+    <button onclick="fullScreen()">Tela cheia</button>
+</div>
+
+<footer>
+    CR Santos | Manual do Colaborador
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let flipBook;
+
+async function iniciarManual() {
+    try {
+        const pdf = await pdfjsLib.getDocument(
+            './Manual.CRSantos%20-%20OFICIAL.pdf'
+        ).promise;
+
+        const book = document.getElementById('book');
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const viewport = page.getViewport({ scale: 1.5 });
+
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+
+            await page.render({
+                canvasContext: context,
+                viewport: viewport
+            }).promise;
+
+            const pageElement = document.createElement('div');
+            pageElement.className = 'page';
+
+            if (i === 1 || i === pdf.numPages) {
+                pageElement.setAttribute('data-density', 'hard');
+            }
+
+            pageElement.appendChild(canvas);
+            book.appendChild(pageElement);
+        }
+
+        flipBook = new St.PageFlip(book, {
+            width: 550,
+            height: 778,
+            size: 'stretch',
+            minWidth: 280,
+            maxWidth: 1100,
+            minHeight: 396,
+            maxHeight: 778,
+            showCover: true,
+            mobileScrollSupport: false,
+            maxShadowOpacity: 0.5,
+            flippingTime: 900,
+            usePortrait: true,
+            autoSize: true
+        });
+
+        flipBook.loadFromHTML(
+            document.querySelectorAll('.page')
+        );
+
+        document.getElementById('status').textContent =
+            'Manual carregado com sucesso!';
+
+        atualizarNumero();
+
+        flipBook.on('flip', atualizarNumero);
+
+    } catch (erro) {
+        document.getElementById('status').textContent =
+            'Erro ao carregar o manual. Confira se o PDF está no repositório.';
+        console.error(erro);
+    }
+}
+
+function atualizarNumero() {
+    if (flipBook) {
+        document.getElementById('page-number').textContent =
+            'Página ' + (flipBook.getCurrentPageIndex() + 1);
+    }
+}
+
+function nextPage() {
+    if (flipBook) flipBook.flipNext();
+}
+
+function previousPage() {
+    if (flipBook) flipBook.flipPrev();
+}
+
+function fullScreen() {
+    const elemento = document.getElementById('book-container');
+
+    if (!document.fullscreenElement) {
+        elemento.requestFullscreen();
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+iniciarManual();
+</script>
+
+</body>
+</html>
