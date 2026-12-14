@@ -60,12 +60,6 @@
       background: #15803d;
     }
 
-    .btn-exit {
-      background: #dc2626;
-      padding: 7px 13px;
-      font-size: 13px;
-    }
-
     .btn-nav {
       background: #334155;
       padding: 8px 14px;
@@ -83,44 +77,23 @@
       background: #1e293b;
     }
 
-    #viewerWrap.tela-cheia-ativa {
-      position: fixed;
-      inset: 0;
+    #viewerWrap:fullscreen,
+    #viewerWrap:-webkit-full-screen {
       width: 100vw;
       height: 100dvh;
-      z-index: 9999;
-      padding: 8px 14px 10px;
+      padding: 10px 14px 12px;
       background: #0f172a;
-    }
-
-    .fs-bar {
-      display: none;
-      width: 100%;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 6px 12px;
-      margin-bottom: 6px;
-      background: #1e293b;
-      border-radius: 6px;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-
-    #viewerWrap.tela-cheia-ativa .fs-bar {
-      display: flex;
     }
 
     #stage {
       width: 100%;
       flex: 1;
+      min-height: 0;
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 2200px;
       overflow: auto;
       position: relative;
-      min-height: 0;
     }
 
     #statusMsg {
@@ -131,56 +104,65 @@
     }
 
     .folha-box {
-      background: #ffffff;
-      box-shadow: -8px 14px 32px rgba(0, 0, 0, 0.55);
-      border-radius: 4px;
-      overflow: hidden;
-      transform-origin: left center;
-      transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.45s ease, box-shadow 0.45s ease;
-      display: none;
-      max-width: 100%;
-      max-height: 100%;
-      cursor: pointer;
       position: relative;
+      background: #ffffff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      border-radius: 3px;
+      overflow: hidden;
+      display: none;
+      cursor: pointer;
+      transition: transform 0.28s ease, opacity 0.28s ease;
     }
 
+    /* Faixa de dobra/sombra passando pela folha ao virar */
     .folha-box::after {
       content: "";
       position: absolute;
       top: 0;
       bottom: 0;
-      left: 0;
-      width: 24px;
+      width: 48px;
+      left: -60px;
       pointer-events: none;
-      background: linear-gradient(to right, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0));
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(15, 23, 42, 0.28) 100%
+      );
+      opacity: 0;
     }
 
     .folha-box.virar-prox {
-      transform: rotateY(-75deg) scale(0.98);
-      opacity: 0.35;
-      box-shadow: 24px 18px 40px rgba(0, 0, 0, 0.65);
+      transform: translateX(-22px) scale(0.99);
+      opacity: 0.65;
+    }
+
+    .folha-box.virar-prox::after {
+      opacity: 1;
+      left: calc(100% - 20px);
+      transition: left 0.28s ease, opacity 0.28s ease;
     }
 
     .folha-box.virar-ant {
-      transform-origin: right center;
-      transform: rotateY(75deg) scale(0.98);
-      opacity: 0.35;
-      box-shadow: -24px 18px 40px rgba(0, 0, 0, 0.65);
+      transform: translateX(22px) scale(0.99);
+      opacity: 0.65;
+    }
+
+    .folha-box.virar-ant::after {
+      opacity: 1;
+      left: -20px;
+      transition: left 0.28s ease, opacity 0.28s ease;
     }
 
     #paginaCanvas {
       display: block;
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
     }
 
     .bottom-nav {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       margin-top: 8px;
       flex-shrink: 0;
       flex-wrap: wrap;
@@ -205,14 +187,9 @@
   </div>
 
   <div id="viewerWrap">
-    <div class="fs-bar">
-      <span>Modo Tela Cheia — Manual do Colaborador (CR Santos)</span>
-      <button type="button" class="btn btn-exit" onclick="alternarTelaCheia()">Sair da Tela Cheia</button>
-    </div>
-
     <div id="stage">
-      <div id="statusMsg">Carregando páginas do manual...</div>
-      <div id="folhaBox" class="folha-box" onclick="avancarPagina()" title="Clique para virar a página">
+      <div id="statusMsg">Carregando manual...</div>
+      <div id="folhaBox" class="folha-box" onclick="avancarPagina()" title="Clique para passar a página">
         <canvas id="paginaCanvas"></canvas>
       </div>
     </div>
@@ -221,9 +198,9 @@
       <button type="button" class="btn btn-nav" onclick="voltarPagina()">Anterior</button>
       <span id="pageInfo">Página 1</span>
       <button type="button" class="btn btn-nav" onclick="avancarPagina()">Próxima</button>
-      <button type="button" class="btn btn-nav" onclick="ajustarZoom(-0.2)">A-</button>
+      <button type="button" class="btn btn-nav" onclick="ajustarZoom(-0.15)">A-</button>
       <button type="button" class="btn btn-nav" onclick="resetarZoom()" id="zoomTxt">100%</button>
-      <button type="button" class="btn btn-nav" onclick="ajustarZoom(0.2)">A+</button>
+      <button type="button" class="btn btn-nav" onclick="ajustarZoom(0.15)">A+</button>
     </div>
   </div>
 
@@ -237,14 +214,15 @@
     let zoomUsuario = 1;
     let animando = false;
 
-    function calcularEscalaIdeal(page) {
+    function calcularEscala(page) {
       const stage = document.getElementById("stage");
       const vp1 = page.getViewport({ scale: 1 });
-      const dispW = Math.max(280, stage.clientWidth - 28);
-      const dispH = Math.max(320, stage.clientHeight - 20);
-      const escalaLargura = dispW / vp1.width;
-      const escalaAltura = dispH / vp1.height;
-      return Math.max(0.5, Math.min(escalaLargura, escalaAltura) * 1.35 * zoomUsuario);
+      const dispW = Math.max(260, stage.clientWidth - 24);
+      const dispH = Math.max(260, stage.clientHeight - 16);
+
+      // Ajusta para caber 100% na altura e na largura sem cortar nenhuma borda
+      const escalaAjuste = Math.min(dispW / vp1.width, dispH / vp1.height);
+      return Math.max(0.4, escalaAjuste * zoomUsuario);
     }
 
     async function renderizarPagina(num, direcao) {
@@ -260,22 +238,31 @@
         folhaBox.classList.remove("virar-prox", "virar-ant");
         void folhaBox.offsetWidth;
         folhaBox.classList.add(classeAnim);
-        await new Promise(function (resolve) { setTimeout(resolve, 220); });
+        await new Promise(function (resolve) { setTimeout(resolve, 180); });
       }
 
       try {
         const page = await pdfDoc.getPage(num);
-        const escala = calcularEscalaIdeal(page);
-        const viewport = page.getViewport({ scale: escala });
+        const escalaCss = calcularEscala(page);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        canvas.width = Math.round(viewport.width);
-        canvas.height = Math.round(viewport.height);
+        const cssW = Math.round(page.getViewport({ scale: escalaCss }).width);
+        const cssH = Math.round(page.getViewport({ scale: escalaCss }).height);
+        const renderViewport = page.getViewport({ scale: escalaCss * dpr });
 
-        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+        canvas.width = Math.round(renderViewport.width);
+        canvas.height = Math.round(renderViewport.height);
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+
+        folhaBox.style.width = cssW + "px";
+        folhaBox.style.height = cssH + "px";
+        folhaBox.style.display = "block";
+
+        await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
 
         paginaAtual = num;
         document.getElementById("pageInfo").textContent = "Página " + paginaAtual + " de " + totalPaginas;
-        folhaBox.style.display = "block";
       } finally {
         if (classeAnim) {
           folhaBox.classList.remove(classeAnim);
@@ -287,7 +274,7 @@
     async function iniciarManual() {
       const statusMsg = document.getElementById("statusMsg");
       if (!window.pdfjsLib) {
-        statusMsg.textContent = "Não foi possível carregar o leitor de PDF. Verifique a conexão com a internet.";
+        statusMsg.textContent = "Não foi possível carregar o leitor de PDF.";
         return;
       }
 
@@ -302,7 +289,7 @@
         statusMsg.style.display = "none";
         await renderizarPagina(1, null);
       } catch (err) {
-        statusMsg.textContent = "Não foi possível abrir o arquivo PDF. Verifique se o arquivo Manual.CRSantos - OFICIAL.pdf está no repositório.";
+        statusMsg.textContent = "Erro ao carregar o PDF do manual.";
       }
     }
 
@@ -319,7 +306,7 @@
     }
 
     function ajustarZoom(delta) {
-      zoomUsuario = Math.min(2.2, Math.max(0.6, Number((zoomUsuario + delta).toFixed(2))));
+      zoomUsuario = Math.min(2.0, Math.max(0.7, Number((zoomUsuario + delta).toFixed(2))));
       document.getElementById("zoomTxt").textContent = Math.round(zoomUsuario * 100) + "%";
       if (pdfDoc) {
         renderizarPagina(paginaAtual, null);
@@ -334,31 +321,26 @@
       }
     }
 
-    function alternarTelaCheia() {
+    async function alternarTelaCheia() {
       const wrap = document.getElementById("viewerWrap");
-      wrap.classList.toggle("tela-cheia-ativa");
-      document.body.style.overflow = wrap.classList.contains("tela-cheia-ativa") ? "hidden" : "";
-      if (pdfDoc) {
-        setTimeout(function () {
-          renderizarPagina(paginaAtual, null);
-        }, 80);
-      }
-    }
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        const wrap = document.getElementById("viewerWrap");
-        if (wrap.classList.contains("tela-cheia-ativa")) {
-          wrap.classList.remove("tela-cheia-ativa");
-          document.body.style.overflow = "";
-          if (pdfDoc) {
-            setTimeout(function () {
-              renderizarPagina(paginaAtual, null);
-            }, 80);
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (wrap.requestFullscreen) {
+            await wrap.requestFullscreen();
+          } else if (wrap.webkitRequestFullscreen) {
+            wrap.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
           }
         }
+      } catch (err) {
+        window.open(PDF_URL, "_blank");
       }
-    });
+    }
 
     function imprimirManual() {
       const win = window.open(PDF_URL, "_blank");
@@ -370,6 +352,20 @@
         });
       }
     }
+
+    document.addEventListener("fullscreenchange", function () {
+      if (pdfDoc) {
+        setTimeout(function () {
+          renderizarPagina(paginaAtual, null);
+        }, 120);
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      if (pdfDoc) {
+        renderizarPagina(paginaAtual, null);
+      }
+    });
 
     window.addEventListener("load", iniciarManual);
   </script>
