@@ -1,224 +1,568 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Manual do Colaborador - CR Santos</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual do Colaborador — Consórcio CR Santos</title>
+  <style>
+    :root {
+      --azul-escuro: #0b3c5d;
+      --azul-principal: #0066a1;
+      --verde: #15803d;
+      --fundo: #eef2f6;
+      --card: #ffffff;
+      --borda: #cbd5e1;
+      --texto: #1e293b;
+    }
 
-<style>
-* { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-    margin: 0;
-    background: #172c40;
-    color: white;
-    font-family: Arial, sans-serif;
-    text-align: center;
-}
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--fundo);
+      color: var(--texto);
+      line-height: 1.5;
+    }
 
-header {
-    padding: 20px 10px;
-}
+    header {
+      background: linear-gradient(135deg, var(--azul-escuro), var(--azul-principal));
+      color: #ffffff;
+      padding: 20px 16px;
+      text-align: center;
+    }
 
-h1 {
-    font-size: 23px;
-    margin: 5px;
-}
+    header h1 {
+      margin: 0;
+      font-size: 22px;
+    }
 
-#book-container {
-    width: 100%;
-    max-width: 1100px;
-    margin: 15px auto;
-    display: flex;
-    justify-content: center;
-}
+    header p {
+      margin: 6px 0 0;
+      font-size: 14px;
+      opacity: 0.92;
+    }
 
-#book {
-    margin: auto;
-}
+    .container {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 14px 36px;
+    }
 
-.page {
-    background: white;
-    overflow: hidden;
-}
+    .card {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
 
-.page canvas {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
+    .card h2 {
+      margin: 0 0 14px;
+      padding-bottom: 8px;
+      font-size: 18px;
+      color: var(--azul-escuro);
+      border-bottom: 2px solid #e2e8f0;
+    }
 
-.controls {
-    margin: 20px auto;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-}
+    /* Visualizador ajustado com 100dvh para não cortar embaixo */
+    #viewerBox {
+      position: relative;
+      width: 100%;
+      height: calc(100dvh - 250px);
+      min-height: 500px;
+      max-height: 820px;
+      background: #334155;
+      border: 1px solid var(--borda);
+      border-radius: 8px;
+      overflow: hidden;
+    }
 
-button {
-    background: #e5b94c;
-    color: #172c40;
-    border: none;
-    border-radius: 6px;
-    padding: 12px 20px;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-}
+    #viewerBox iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #ffffff;
+    }
 
-button:hover {
-    background: #f5d47c;
-}
+    #viewerBox:fullscreen,
+    #viewerBox:-webkit-full-screen {
+      width: 100vw;
+      height: 100dvh;
+      max-height: 100dvh;
+      min-height: 100dvh;
+      border-radius: 0;
+      border: none;
+      display: flex;
+      flex-direction: column;
+    }
 
-#status {
-    margin: 15px;
-    font-size: 14px;
-}
+    #viewerBox:fullscreen iframe,
+    #viewerBox:-webkit-full-screen iframe {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+    }
 
-footer {
-    padding: 15px;
-    font-size: 12px;
-    color: #d5dce3;
-}
+    .fullscreen-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+    }
 
-@media (max-width: 600px) {
-    h1 { font-size: 18px; }
-    button { padding: 10px 14px; }
-}
-</style>
+    #viewerBox:fullscreen .fullscreen-bar,
+    #viewerBox:-webkit-full-screen .fullscreen-bar {
+      display: flex;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      text-decoration: none;
+      cursor: pointer;
+      color: #ffffff;
+      transition: opacity 0.2s ease;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+    }
+
+    .btn-download {
+      background: var(--verde);
+    }
+
+    .btn-print {
+      background: var(--azul-principal);
+    }
+
+    .btn-fullscreen {
+      background: var(--azul-escuro);
+    }
+
+    .btn-exit-fs {
+      background: #dc2626;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .helper-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #ffffff;
+    }
+
+    .row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .row .field {
+      flex: 1;
+      min-width: 230px;
+    }
+
+    .aceite-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 14px;
+      margin: 18px 0;
+      background: #f8fafc;
+      border: 1px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .aceite-box input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--azul-principal);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Comprovante gerado na tela */
+    #comprovanteBox {
+      display: none;
+      margin-top: 22px;
+      padding: 22px;
+      border: 2px solid var(--verde);
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+
+    .comprovante-topo {
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .comprovante-topo h3 {
+      margin: 0;
+      color: var(--azul-escuro);
+      font-size: 18px;
+    }
+
+    .comprovante-topo p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .comprovante-linha {
+      margin: 7px 0;
+      font-size: 14px;
+    }
+
+    .comprovante-declaracao {
+      margin-top: 14px;
+      padding: 12px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .assinatura-area {
+      margin-top: 36px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .assinatura-bloco {
+      flex: 1;
+      min-width: 220px;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .assinatura-linha {
+      border-top: 1px solid #334155;
+      padding-top: 6px;
+    }
+
+    /* Impressão limpa: imprime apenas o comprovante preenchido */
+    @media print {
+      body {
+        background: #ffffff;
+      }
+      header,
+      .card-manual,
+      #tituloFormulario,
+      #formIntegracao,
+      .no-print {
+        display: none !important;
+      }
+      .container {
+        margin: 0;
+        padding: 0;
+        max-width: 100%;
+      }
+      .card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+      }
+      #comprovanteBox {
+        display: block !important;
+        margin-top: 0;
+        border: 1px solid #334155;
+        background: #ffffff;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #viewerBox {
+        height: calc(100dvh - 290px);
+        min-height: 380px;
+      }
+      .btn {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
 </head>
-
 <body>
 
-<header>
-    <h1>MANUAL DO COLABORADOR</h1>
-    <p>CONSÓRCIO CR SANTOS</p>
-</header>
+  <header>
+    <h1>Consórcio CR Santos — Manual do Colaborador</h1>
+    <p>Consulte o manual, imprima se necessário, responda à pesquisa de eficácia e gere seu comprovante de aceite.</p>
+  </header>
 
-<div id="status">Carregando seu manual...</div>
+  <main class="container">
+    <section class="card card-manual">
+      <h2>1. Manual do Colaborador / Regulamento Interno</h2>
 
-<div id="book-container">
-    <div id="book"></div>
-</div>
+      <div id="viewerBox">
+        <div class="fullscreen-bar">
+          <span>Modo Tela Cheia — Manual do Colaborador (CR Santos)</span>
+          <button type="button" class="btn btn-exit-fs" onclick="alternarTelaCheia()">Sair da Tela Cheia (ESC)</button>
+        </div>
+        <iframe id="pdfFrame" src="Manual.CRSantos - OFICIAL.pdf#view=FitH" title="Manual do Colaborador CR Santos"></iframe>
+      </div>
 
-<div class="controls">
-    <button onclick="previousPage()">❮ Anterior</button>
-    <span id="page-number">Página 1</span>
-    <button onclick="nextPage()">Próxima ❯</button>
-    <button onclick="fullScreen()">Tela cheia</button>
-</div>
+      <div class="toolbar">
+        <a class="btn btn-download" href="Manual.CRSantos - OFICIAL.pdf" download="Manual.CRSantos - OFICIAL.pdf">
+          Baixar Manual em PDF
+        </a>
+        <button type="button" class="btn btn-print" onclick="imprimirManual()">
+          Imprimir Manual
+        </button>
+        <button type="button" class="btn btn-fullscreen" onclick="alternarTelaCheia()">
+          Tela Cheia
+        </button>
+      </div>
 
-<footer>
-    CR Santos | Manual do Colaborador
-</footer>
+      <p class="helper-note">
+        Na impressão física, mantenha a escala em <strong>Ajustar</strong> ou <strong>Ajustar à área imprimível</strong> para preservar todas as margens.
+      </p>
+    </section>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+    <section class="card">
+      <h2 id="tituloFormulario">2. Pesquisa de Eficácia do Treinamento e Termo de Aceite</h2>
 
-<script>
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      <form id="formIntegracao">
+        <div class="field">
+          <label for="nome">Nome Completo *</label>
+          <input type="text" id="nome" name="nome" required placeholder="Digite seu nome completo">
+        </div>
 
-let flipBook;
+        <div class="row">
+          <div class="field">
+            <label for="documento">CPF ou Matrícula *</label>
+            <input type="text" id="documento" name="documento" required placeholder="Ex.: 000.000.000-00 ou matrícula">
+          </div>
 
-async function iniciarManual() {
-    try {
-        const pdf = await pdfjsLib.getDocument(
-            './Manual.CRSantos%20-%20OFICIAL.pdf'
-        ).promise;
+          <div class="field">
+            <label for="setor">Cargo / Obra ou Setor *</label>
+            <input type="text" id="setor" name="setor" required placeholder="Ex.: Auxiliar Administrativo / Obra Santos">
+          </div>
+        </div>
 
-        const book = document.getElementById('book');
+        <div class="row">
+          <div class="field">
+            <label for="clareza">1. Como você avalia a clareza das informações do manual? *</label>
+            <select id="clareza" name="clareza" required>
+              <option value="">Selecione uma opção...</option>
+              <option value="5 - Excelente">5 - Excelente (Muito claro e objetivo)</option>
+              <option value="4 - Bom">4 - Bom</option>
+              <option value="3 - Regular">3 - Regular</option>
+              <option value="2 - Ruim">2 - Ruim</option>
+              <option value="1 - Insatisfatório">1 - Insatisfatório</option>
+            </select>
+          </div>
 
-        for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const viewport = page.getViewport({ scale: 1.5 });
+          <div class="field">
+            <label for="compreensao">2. Você compreendeu as normas de segurança (EPI), ponto e conduta? *</label>
+            <select id="compreensao" name="compreensao" required>
+              <option value="">Selecione uma opção...</option>
+              <option value="5 - Totalmente">5 - Sim, compreendi totalmente</option>
+              <option value="4 - Maior parte">4 - Compreendi a maior parte</option>
+              <option value="3 - Com dúvidas">3 - Compreendi, mas tenho dúvidas</option>
+              <option value="1 - Precisa de apoio">1 - Preciso de orientação do RH</option>
+            </select>
+          </div>
+        </div>
 
-            const canvas = document.createElement('canvas');
-            const context = canvas.getContext('2d');
+        <div class="field">
+          <label for="sugestao">Dúvidas ou observações para o RH (opcional)</label>
+          <textarea id="sugestao" name="sugestao" rows="3" placeholder="Se tiver alguma dúvida sobre regras, benefícios, ponto ou EPIs, escreva aqui."></textarea>
+        </div>
 
-            canvas.width = viewport.width;
-            canvas.height = viewport.height;
+        <label class="aceite-box" for="ciente">
+          <input type="checkbox" id="ciente" name="ciente" required>
+          <span>
+            Declaro que recebi o acesso, li integralmente e estou de acordo com todas as normas, direitos e deveres previstos no
+            <strong>Manual do Colaborador / Regulamento Interno do Consórcio CR Santos</strong>.
+          </span>
+        </label>
 
-            await page.render({
-                canvasContext: context,
-                viewport: viewport
-            }).promise;
+        <button type="submit" id="btnEnviar" class="btn-submit">
+          Gerar Comprovante de Pesquisa e Aceite
+        </button>
+      </form>
 
-            const pageElement = document.createElement('div');
-            pageElement.className = 'page';
+      <div id="comprovanteBox">
+        <div class="comprovante-topo">
+          <h3>CONSÓRCIO CR SANTOS — COMPROVANTE DE CIÊNCIA E EFICÁCIA</h3>
+          <p>Registro de Integração, Avaliação de Treinamento e Acordo ao Regulamento Interno</p>
+        </div>
 
-            if (i === 1 || i === pdf.numPages) {
-                pageElement.setAttribute('data-density', 'hard');
-            }
+        <div id="comprovanteConteudo"></div>
 
-            pageElement.appendChild(canvas);
-            book.appendChild(pageElement);
-        }
+        <div class="assinatura-area">
+          <div class="assinatura-bloco">
+            <div class="assinatura-linha" id="assinaturaColaborador">Assinatura do Colaborador</div>
+          </div>
+          <div class="assinatura-bloco">
+            <div class="assinatura-linha">Visto — Recursos Humanos (CR Santos)</div>
+          </div>
+        </div>
 
-        flipBook = new St.PageFlip(book, {
-            width: 650,
-            height: 920,
-            size: 'stretch',
-            minWidth: 280,
-            maxWidth: 1100,
-            minHeight: 396,
-            maxHeight: 778,
-            showCover: true,
-            mobileScrollSupport: false,
-            maxShadowOpacity: 0.5,
-            flippingTime: 900,
-            usePortrait: true,
-            autoSize: true
+        <div class="toolbar no-print" style="margin-top: 18px;">
+          <button type="button" class="btn btn-print" onclick="window.print()">
+            Imprimir / Salvar Comprovante em PDF
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PDF_URL = "Manual.CRSantos - OFICIAL.pdf";
+    const VERSAO_MANUAL = "Manual CR Santos - Dez/2026";
+
+    function imprimirManual() {
+      const novaJanela = window.open(PDF_URL, "_blank");
+      if (novaJanela) {
+        novaJanela.addEventListener("load", function () {
+          setTimeout(function () {
+            novaJanela.print();
+          }, 250);
         });
-
-        flipBook.loadFromHTML(
-            document.querySelectorAll('.page')
-        );
-
-        document.getElementById('status').textContent =
-            'Manual carregado com sucesso!';
-
-        atualizarNumero();
-
-        flipBook.on('flip', atualizarNumero);
-
-    } catch (erro) {
-        document.getElementById('status').textContent =
-            'Erro ao carregar o manual. Confira se o PDF está no repositório.';
-        console.error(erro);
+      } else {
+        window.print();
+      }
     }
-}
 
-function atualizarNumero() {
-    if (flipBook) {
-        document.getElementById('page-number').textContent =
-            'Página ' + (flipBook.getCurrentPageIndex() + 1);
+    async function alternarTelaCheia() {
+      const box = document.getElementById("viewerBox");
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (box.requestFullscreen) {
+            await box.requestFullscreen();
+          } else if (box.webkitRequestFullscreen) {
+            box.webkitRequestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        }
+      } catch (err) {
+        window.open(PDF_URL, "_blank");
+      }
     }
-}
 
-function nextPage() {
-    if (flipBook) flipBook.flipNext();
-}
-
-function previousPage() {
-    if (flipBook) flipBook.flipPrev();
-}
-
-function fullScreen() {
-    const elemento = document.getElementById('book-container');
-
-    if (!document.fullscreenElement) {
-        elemento.requestFullscreen();
-    } else {
-        document.exitFullscreen();
+    function escaparHtml(texto) {
+      const div = document.createElement("div");
+      div.textContent = texto;
+      return div.innerHTML;
     }
-}
 
-iniciarManual();
-</script>
+    function gerarCodigoRegistro(nome, documento) {
+      const base = (nome + "|" + documento + "|" + Date.now()).toUpperCase();
+      let hash = 0;
+      for (let i = 0; i < base.length; i++) {
+        hash = ((hash << 5) - hash) + base.charCodeAt(i);
+        hash |= 0;
+      }
+      return "CRS-" + Math.abs(hash).toString(16).toUpperCase().padStart(6, "0");
+    }
 
+    document.getElementById("formIntegracao").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      if (!document.getElementById("ciente").checked) {
+        return;
+      }
+
+      const nome = document.getElementById("nome").value.trim();
+      const documento = document.getElementById("documento").value.trim();
+      const setor = document.getElementById("setor").value.trim();
+      const clareza = document.getElementById("clareza").value;
+      const compreensao = document.getElementById("compreensao").value;
+      const sugestao = document.getElementById("sugestao").value.trim() || "Nenhuma";
+      const dataHora = new Date().toLocaleString("pt-BR");
+      const codigo = gerarCodigoRegistro(nome, documento);
+
+      document.getElementById("comprovanteConteudo").innerHTML =
+        '<div class="comprovante-linha"><strong>Código do Comprovante:</strong> ' + escaparHtml(codigo) + '</div>' +
+        '<div class="comprovante-linha"><strong>Data e Hora:</strong> ' + escaparHtml(dataHora) + '</div>' +
+        '<div class="comprovante-linha"><strong>Colaborador:</strong> ' + escaparHtml(nome) + '</div>' +
+        '<div class="comprovante-linha"><strong>CPF ou Matrícula:</strong> ' + escaparHtml(documento) + '</div>' +
+        '<div class="comprovante-linha"><strong>Cargo / Obra ou Setor:</strong> ' + escaparHtml(setor) + '</div>' +
+        '<div class="comprovante-linha"><strong>Avaliação — Clareza do Conteúdo:</strong> ' + escaparHtml(clareza) + '</div>' +
+        '<div class="comprovante-linha"><strong>Avaliação — Compreensão das Normas:</strong> ' + escaparHtml(compreensao) + '</div>' +
+        '<div class="comprovante-linha"><strong>Dúvidas / Observações:</strong> ' + escaparHtml(sugestao) + '</div>' +
+        '<div class="comprovante-linha"><strong>Documento de Referência:</strong> ' + escaparHtml(VERSAO_MANUAL) + '</div>' +
+        '<div class="comprovante-declaracao">' +
+          '<strong>Declaração de Recebimento e Acordo:</strong> Declaro que recebi acesso ao exemplar eletrônico do ' +
+          'Manual do Colaborador / Regulamento Interno do Consórcio CR Santos, li integralmente seu conteúdo, ' +
+          'compreendi as normas de segurança, conduta, direitos e deveres, e estou de pleno acordo com suas disposições.' +
+        '</div>';
+
+      document.getElementById("assinaturaColaborador").textContent = nome + " (" + documento + ")";
+
+      const box = document.getElementById("comprovanteBox");
+      box.style.display = "block";
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  </script>
 </body>
 </html>
