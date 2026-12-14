@@ -1,373 +1,338 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Manual do Colaborador — Consórcio CR Santos</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual do Colaborador - Consórcio CR Santos</title>
+    
+    <!-- Biblioteca PageFlip (Efeito Livro) -->
+    <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+    <!-- Biblioteca PDF.js (Leitor de PDF em alta definição) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
-    body {
-      margin: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      background: #1e293b;
-      color: #f8fafc;
-    }
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 18px;
-      background: #0f172a;
-      border-bottom: 1px solid #334155;
-      flex-wrap: wrap;
-    }
+        body {
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
 
-    .topbar-title {
-      font-size: 16px;
-      font-weight: bold;
-    }
+        /* Barra Superior */
+        header {
+            background-color: #0284c7;
+            color: white;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
 
-    .topbar-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
 
-    .btn {
-      padding: 9px 15px;
-      border: none;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-      color: #ffffff;
-    }
+        /* Controles (Zoom, Navegação e PDF) */
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
 
-    .btn:hover {
-      opacity: 0.92;
-    }
+        button, .btn-pdf {
+            background-color: #0369a1;
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: background 0.2s, transform 0.1s;
+        }
 
-    .btn-print {
-      background: #0066a1;
-    }
+        button:hover, .btn-pdf:hover {
+            background-color: #075985;
+        }
 
-    .btn-fullscreen {
-      background: #15803d;
-    }
+        button:active, .btn-pdf:active {
+            transform: scale(0.97);
+        }
 
-    .btn-nav {
-      background: #334155;
-      padding: 8px 14px;
-      font-size: 13px;
-    }
+        .btn-pdf {
+            background-color: #16a34a;
+            border-color: #15803d;
+        }
 
-    #viewerWrap {
-      width: 100%;
-      height: calc(100dvh - 58px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px 12px;
-      background: #1e293b;
-    }
+        .btn-pdf:hover {
+            background-color: #15803d;
+        }
 
-    #viewerWrap:fullscreen,
-    #viewerWrap:-webkit-full-screen {
-      width: 100vw;
-      height: 100dvh;
-      padding: 10px 14px 12px;
-      background: #0f172a;
-    }
+        .page-counter {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            min-width: 110px;
+            text-align: center;
+        }
 
-    #stage {
-      width: 100%;
-      flex: 1;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: auto;
-      position: relative;
-    }
+        /* Área Principal do Livro */
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: auto;
+            position: relative;
+        }
 
-    #statusMsg {
-      color: #f8fafc;
-      font-size: 14px;
-      text-align: center;
-      padding: 20px;
-    }
+        #zoom-wrapper {
+            transition: transform 0.25s ease;
+            transform-origin: center center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-    .folha-box {
-      position: relative;
-      background: #ffffff;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
-      border-radius: 3px;
-      overflow: hidden;
-      display: none;
-      cursor: pointer;
-      transition: transform 0.28s ease, opacity 0.28s ease;
-    }
+        #book-container {
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+        }
 
-    /* Faixa de dobra/sombra passando pela folha ao virar */
-    .folha-box::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 48px;
-      left: -60px;
-      pointer-events: none;
-      background: linear-gradient(
-        90deg,
-        rgba(255, 255, 255, 0) 0%,
-        rgba(255, 255, 255, 0.65) 50%,
-        rgba(15, 23, 42, 0.28) 100%
-      );
-      opacity: 0;
-    }
+        .page {
+            background-color: white;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-    .folha-box.virar-prox {
-      transform: translateX(-22px) scale(0.99);
-      opacity: 0.65;
-    }
+        .page canvas {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain;
+        }
 
-    .folha-box.virar-prox::after {
-      opacity: 1;
-      left: calc(100% - 20px);
-      transition: left 0.28s ease, opacity 0.28s ease;
-    }
+        /* Tela de Carregamento */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+            color: #0284c7;
+            font-weight: 600;
+            gap: 15px;
+        }
 
-    .folha-box.virar-ant {
-      transform: translateX(22px) scale(0.99);
-      opacity: 0.65;
-    }
+        .spinner {
+            width: 45px;
+            height: 45px;
+            border: 5px solid #bae6fd;
+            border-top-color: #0284c7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
 
-    .folha-box.virar-ant::after {
-      opacity: 1;
-      left: -20px;
-      transition: left 0.28s ease, opacity 0.28s ease;
-    }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
 
-    #paginaCanvas {
-      display: block;
-    }
-
-    .bottom-nav {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 8px;
-      flex-shrink: 0;
-      flex-wrap: wrap;
-    }
-
-    #pageInfo {
-      font-size: 14px;
-      font-weight: bold;
-      min-width: 130px;
-      text-align: center;
-    }
-  </style>
+        @media (max-width: 600px) {
+            header {
+                justify-content: center;
+                text-align: center;
+            }
+            button span, .btn-pdf span {
+                display: none;
+            }
+        }
+    </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="topbar-title">Manual do Colaborador — Consórcio CR Santos</div>
-    <div class="topbar-actions">
-      <button type="button" class="btn btn-print" onclick="imprimirManual()">Imprimir Manual</button>
-      <button type="button" class="btn btn-fullscreen" onclick="alternarTelaCheia()">Tela Cheia</button>
-    </div>
-  </div>
-
-  <div id="viewerWrap">
-    <div id="stage">
-      <div id="statusMsg">Carregando manual...</div>
-      <div id="folhaBox" class="folha-box" onclick="avancarPagina()" title="Clique para passar a página">
-        <canvas id="paginaCanvas"></canvas>
-      </div>
+    <!-- Carregamento -->
+    <div id="loader">
+        <div class="spinner"></div>
+        <div id="loader-text">Carregando Manual do Colaborador...</div>
     </div>
 
-    <div class="bottom-nav">
-      <button type="button" class="btn btn-nav" onclick="voltarPagina()">Anterior</button>
-      <span id="pageInfo">Página 1</span>
-      <button type="button" class="btn btn-nav" onclick="avancarPagina()">Próxima</button>
-      <button type="button" class="btn btn-nav" onclick="ajustarZoom(-0.15)">A-</button>
-      <button type="button" class="btn btn-nav" onclick="resetarZoom()" id="zoomTxt">100%</button>
-      <button type="button" class="btn btn-nav" onclick="ajustarZoom(0.15)">A+</button>
-    </div>
-  </div>
+    <!-- Cabeçalho e Ferramentas -->
+    <header>
+        <div class="header-title">
+            📘 Manual do Colaborador - Consórcio CR Santos
+        </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    const PDF_URL = encodeURI("Manual.CRSantos - OFICIAL.pdf");
+        <div class="controls">
+            <button id="btn-prev" title="Página Anterior">◀ <span>Anterior</span></button>
+            <div class="page-counter" id="page-info">Página 1 / 8</div>
+            <button id="btn-next" title="Próxima Página"><span>Próxima</span> ▶</button>
 
-    let pdfDoc = null;
-    let paginaAtual = 1;
-    let totalPaginas = 1;
-    let zoomUsuario = 1;
-    let animando = false;
+            <button id="btn-zoom-out" title="Diminuir Zoom">➖</button>
+            <button id="btn-zoom-reset" title="Zoom Padrão">🔍 100%</button>
+            <button id="btn-zoom-in" title="Aumentar Zoom">➕</button>
 
-    function calcularEscala(page) {
-      const stage = document.getElementById("stage");
-      const vp1 = page.getViewport({ scale: 1 });
-      const dispW = Math.max(260, stage.clientWidth - 24);
-      const dispH = Math.max(260, stage.clientHeight - 16);
+            <!-- Botão para Abrir/Imprimir/Salvar PDF -->
+            <a href="Manual.CRSantos - OFICIAL.pdf" target="_blank" class="btn-pdf" title="Abrir PDF para Imprimir ou Baixar">
+                🖨️ <span>Imprimir / PDF</span>
+            </a>
+        </div>
+    </header>
 
-      // Ajusta para caber 100% na altura e na largura sem cortar nenhuma borda
-      const escalaAjuste = Math.min(dispW / vp1.width, dispH / vp1.height);
-      return Math.max(0.4, escalaAjuste * zoomUsuario);
-    }
+    <!-- Área do Livro -->
+    <main>
+        <div id="zoom-wrapper">
+            <div id="book-container"></div>
+        </div>
+    </main>
 
-    async function renderizarPagina(num, direcao) {
-      if (!pdfDoc || animando) return;
-      animando = true;
+    <script>
+        // Caminho exato do seu arquivo PDF no GitHub
+        const pdfUrl = 'Manual.CRSantos - OFICIAL.pdf';
 
-      const folhaBox = document.getElementById("folhaBox");
-      const canvas = document.getElementById("paginaCanvas");
-      const ctx = canvas.getContext("2d");
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-      const classeAnim = direcao === "prox" ? "virar-prox" : direcao === "ant" ? "virar-ant" : "";
-      if (classeAnim) {
-        folhaBox.classList.remove("virar-prox", "virar-ant");
-        void folhaBox.offsetWidth;
-        folhaBox.classList.add(classeAnim);
-        await new Promise(function (resolve) { setTimeout(resolve, 180); });
-      }
+        let pageFlip;
+        let currentZoom = 1;
 
-      try {
-        const page = await pdfDoc.getPage(num);
-        const escalaCss = calcularEscala(page);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        async function initFlipbook() {
+            try {
+                const loadingTask = pdfjsLib.getDocument(pdfUrl);
+                const pdf = await loadingTask.promise;
+                const numPages = pdf.numPages;
 
-        const cssW = Math.round(page.getViewport({ scale: escalaCss }).width);
-        const cssH = Math.round(page.getViewport({ scale: escalaCss }).height);
-        const renderViewport = page.getViewport({ scale: escalaCss * dpr });
+                const bookContainer = document.getElementById('book-container');
+                const loaderText = document.getElementById('loader-text');
 
-        canvas.width = Math.round(renderViewport.width);
-        canvas.height = Math.round(renderViewport.height);
-        canvas.style.width = cssW + "px";
-        canvas.style.height = cssH + "px";
+                // Renderiza cada página do PDF em alta qualidade
+                for (let pageNum = 1; pageNum <= numPages; pageNum++) {
+                    loaderText.innerText = `Preparando página ${pageNum} de ${numPages}...`;
+                    
+                    const page = await pdf.getPage(pageNum);
+                    // Escala 2 garante nitidez mesmo com zoom
+                    const viewport = page.getViewport({ scale: 2 });
 
-        folhaBox.style.width = cssW + "px";
-        folhaBox.style.height = cssH + "px";
-        folhaBox.style.display = "block";
+                    const pageDiv = document.createElement('div');
+                    pageDiv.className = 'page';
 
-        await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
 
-        paginaAtual = num;
-        document.getElementById("pageInfo").textContent = "Página " + paginaAtual + " de " + totalPaginas;
-      } finally {
-        if (classeAnim) {
-          folhaBox.classList.remove(classeAnim);
+                    await page.render({
+                        canvasContext: context,
+                        viewport: viewport
+                    }).promise;
+
+                    pageDiv.appendChild(canvas);
+                    bookContainer.appendChild(pageDiv);
+                }
+
+                // Define tamanho proporcional ao A4 (retrato)
+                const isMobile = window.innerWidth < 768;
+                const pageWidth = isMobile ? Math.min(window.innerWidth - 40, 420) : 450;
+                const pageHeight = Math.round(pageWidth * 1.414);
+
+                // Inicializa o efeito de livro
+                pageFlip = new St.PageFlip(bookContainer, {
+                    width: pageWidth,
+                    height: pageHeight,
+                    size: 'fixed',
+                    minWidth: 280,
+                    maxWidth: 600,
+                    minHeight: 400,
+                    maxHeight: 850,
+                    showCover: true,
+                    maxShadowOpacity: 0.5,
+                    mobileScrollSupport: false
+                });
+
+                pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+
+                // Atualiza contador de páginas
+                const pageInfo = document.getElementById('page-info');
+                pageInfo.innerText = `Página 1 / ${numPages}`;
+
+                pageFlip.on('flip', (e) => {
+                    pageInfo.innerText = `Página ${e.data + 1} / ${numPages}`;
+                });
+
+                // Botões de navegação
+                document.getElementById('btn-prev').addEventListener('click', () => pageFlip.flipPrev());
+                document.getElementById('btn-next').addEventListener('click', () => pageFlip.flipNext());
+
+                // Navegação pelo teclado (setas)
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowRight') pageFlip.flipNext();
+                    if (e.key === 'ArrowLeft') pageFlip.flipPrev();
+                });
+
+                // Esconde tela de carregamento
+                document.getElementById('loader').style.display = 'none';
+
+            } catch (error) {
+                console.error('Erro ao carregar PDF:', error);
+                document.getElementById('loader-text').innerHTML = 
+                    '❌ Erro ao carregar o arquivo PDF.<br><small>Verifique se o arquivo "Manual.CRSantos - OFICIAL.pdf" está na mesma pasta do index.html.</small>';
+            }
         }
-        animando = false;
-      }
-    }
 
-    async function iniciarManual() {
-      const statusMsg = document.getElementById("statusMsg");
-      if (!window.pdfjsLib) {
-        statusMsg.textContent = "Não foi possível carregar o leitor de PDF.";
-        return;
-      }
+        // Controles de Zoom
+        const zoomWrapper = document.getElementById('zoom-wrapper');
+        const btnZoomReset = document.getElementById('btn-zoom-reset');
 
-      try {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = "";
-        pdfDoc = await pdfjsLib.getDocument({
-          url: PDF_URL,
-          disableWorker: true
-        }).promise;
-
-        totalPaginas = pdfDoc.numPages || 1;
-        statusMsg.style.display = "none";
-        await renderizarPagina(1, null);
-      } catch (err) {
-        statusMsg.textContent = "Erro ao carregar o PDF do manual.";
-      }
-    }
-
-    function avancarPagina() {
-      if (pdfDoc && paginaAtual < totalPaginas) {
-        renderizarPagina(paginaAtual + 1, "prox");
-      }
-    }
-
-    function voltarPagina() {
-      if (pdfDoc && paginaAtual > 1) {
-        renderizarPagina(paginaAtual - 1, "ant");
-      }
-    }
-
-    function ajustarZoom(delta) {
-      zoomUsuario = Math.min(2.0, Math.max(0.7, Number((zoomUsuario + delta).toFixed(2))));
-      document.getElementById("zoomTxt").textContent = Math.round(zoomUsuario * 100) + "%";
-      if (pdfDoc) {
-        renderizarPagina(paginaAtual, null);
-      }
-    }
-
-    function resetarZoom() {
-      zoomUsuario = 1;
-      document.getElementById("zoomTxt").textContent = "100%";
-      if (pdfDoc) {
-        renderizarPagina(paginaAtual, null);
-      }
-    }
-
-    async function alternarTelaCheia() {
-      const wrap = document.getElementById("viewerWrap");
-      try {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          if (wrap.requestFullscreen) {
-            await wrap.requestFullscreen();
-          } else if (wrap.webkitRequestFullscreen) {
-            wrap.webkitRequestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-          }
+        function updateZoom() {
+            zoomWrapper.style.transform = `scale(${currentZoom})`;
+            btnZoomReset.innerHTML = `🔍 ${Math.round(currentZoom * 100)}%`;
         }
-      } catch (err) {
-        window.open(PDF_URL, "_blank");
-      }
-    }
 
-    function imprimirManual() {
-      const win = window.open(PDF_URL, "_blank");
-      if (win) {
-        win.addEventListener("load", function () {
-          setTimeout(function () {
-            win.print();
-          }, 250);
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+            if (currentZoom < 1.8) {
+                currentZoom += 0.2;
+                updateZoom();
+            }
         });
-      }
-    }
 
-    document.addEventListener("fullscreenchange", function () {
-      if (pdfDoc) {
-        setTimeout(function () {
-          renderizarPagina(paginaAtual, null);
-        }, 120);
-      }
-    });
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+            if (currentZoom > 0.6) {
+                currentZoom -= 0.2;
+                updateZoom();
+            }
+        });
 
-    window.addEventListener("resize", function () {
-      if (pdfDoc) {
-        renderizarPagina(paginaAtual, null);
-      }
-    });
+        btnZoomReset.addEventListener('click', () => {
+            currentZoom = 1;
+            updateZoom();
+        });
 
-    window.addEventListener("load", iniciarManual);
-  </script>
+        // Inicia o manual
+        initFlipbook();
+    </script>
 </body>
 </html>
