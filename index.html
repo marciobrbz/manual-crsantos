@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manual do Colaborador — Consórcio CR Santos</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/css/page-flip.css">
   <style>
     :root {
       --azul-escuro: #0b3c5d;
@@ -46,7 +47,7 @@
     }
 
     .container {
-      max-width: 1060px;
+      max-width: 1140px;
       margin: 24px auto;
       padding: 0 14px 40px;
     }
@@ -71,15 +72,18 @@
     #viewerBox {
       position: relative;
       width: 100%;
-      height: calc(100dvh - 230px);
-      min-height: 520px;
-      max-height: 860px;
+      min-height: 580px;
+      height: calc(100dvh - 190px);
+      max-height: 960px;
       background: #1e293b;
       border: 1px solid var(--borda);
       border-radius: 8px;
-      overflow: hidden;
+      padding: 12px;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
     }
 
     #viewerBox:fullscreen,
@@ -90,16 +94,20 @@
       min-height: 100dvh;
       border-radius: 0;
       border: none;
+      padding: 8px 12px 10px;
     }
 
     .fullscreen-bar {
       display: none;
+      width: 100%;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 14px;
+      padding: 6px 12px;
+      margin-bottom: 6px;
       background: #0f172a;
       color: #ffffff;
+      border-radius: 6px;
       font-size: 13px;
       flex-shrink: 0;
     }
@@ -109,13 +117,79 @@
       display: flex;
     }
 
-    #pdfFrame {
+    .flip-stage {
+      width: 100%;
       flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      overflow: auto;
+      position: relative;
+      padding: 6px 0;
+    }
+
+    #zoomWrapper {
+      transform-origin: top center;
+      transition: transform 0.15s ease;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      margin: 0 auto;
+    }
+
+    #flipbook {
+      margin: 0 auto;
+    }
+
+    .page-item {
+      background: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page-item canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+    }
+
+    #fallbackPdf {
+      display: none;
       width: 100%;
       height: 100%;
       border: none;
-      display: block;
+      border-radius: 6px;
       background: #ffffff;
+    }
+
+    .status-loading {
+      color: #f8fafc;
+      font-size: 14px;
+      padding: 20px;
+      text-align: center;
+      margin: auto;
+    }
+
+    .flip-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .page-indicator {
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: bold;
+      min-width: 135px;
+      text-align: center;
     }
 
     .toolbar {
@@ -143,6 +217,12 @@
 
     .btn:hover {
       opacity: 0.92;
+    }
+
+    .btn-nav {
+      background: #475569;
+      padding: 7px 12px;
+      font-size: 13px;
     }
 
     .btn-download {
@@ -328,8 +408,9 @@
 
     @media (max-width: 640px) {
       #viewerBox {
-        height: calc(100dvh - 250px);
-        min-height: 420px;
+        min-height: 450px;
+        height: calc(100dvh - 160px);
+        padding: 10px;
       }
       .btn {
         flex: 1 1 auto;
@@ -341,7 +422,7 @@
 
   <header>
     <h1>Consórcio CR Santos — Manual do Colaborador</h1>
-    <p>Consulte o manual, imprima se necessário, responda à pesquisa de eficácia e gere seu comprovante de aceite.</p>
+    <p>Folheie o manual, amplie a leitura, imprima se precisar e gere o comprovante de aceite.</p>
   </header>
 
   <main class="container">
@@ -350,26 +431,42 @@
 
       <div id="viewerBox">
         <div class="fullscreen-bar">
-          <span>Modo Tela Cheia — Manual do Colaborador (CR Santos)</span>
-          <button type="button" class="btn btn-exit-fs" onclick="alternarTelaCheia()">Sair da Tela Cheia (ESC)</button>
+          <span>Modo Ecrã Inteiro — Manual do Colaborador (CR Santos)</span>
+          <button type="button" class="btn btn-exit-fs" onclick="alternarTelaCheia()">Sair do Ecrã Inteiro (ESC)</button>
         </div>
-        <iframe id="pdfFrame" src="Manual.CRSantos%20-%20OFICIAL.pdf#view=FitH" title="Manual do Colaborador CR Santos"></iframe>
+
+        <div class="flip-stage" id="flipStage">
+          <div id="loadingMsg" class="status-loading">A carregar páginas do manual...</div>
+          <div id="zoomWrapper">
+            <div id="flipbook"></div>
+          </div>
+          <iframe id="fallbackPdf" title="Manual do Colaborador CR Santos"></iframe>
+        </div>
+
+        <div class="flip-nav" id="flipNav">
+          <button type="button" class="btn btn-nav" onclick="paginaAnterior()">Página Anterior</button>
+          <span class="page-indicator" id="pageIndicator">Página 1</span>
+          <button type="button" class="btn btn-nav" onclick="proximaPagina()">Página Seguinte</button>
+          <button type="button" class="btn btn-nav" onclick="alterarZoom(-0.2)" title="Diminuir zoom">A-</button>
+          <button type="button" class="btn btn-nav" onclick="resetarZoom()" id="zoomLabel" title="Zoom 100%">100%</button>
+          <button type="button" class="btn btn-nav" onclick="alterarZoom(0.2)" title="Ampliar zoom">A+</button>
+        </div>
       </div>
 
       <div class="toolbar">
-        <a class="btn btn-download" href="Manual.CRSantos%20-%20OFICIAL.pdf" download="Manual.CRSantos - OFICIAL.pdf">
+        <a id="btnDownloadPdf" class="btn btn-download" href="Manual.CRSantos - OFICIAL.pdf" download="Manual.CRSantos - OFICIAL.pdf">
           Baixar Manual em PDF
         </a>
         <button type="button" class="btn btn-print" onclick="imprimirManual()">
           Imprimir Manual
         </button>
         <button type="button" class="btn btn-fullscreen" onclick="alternarTelaCheia()">
-          Tela Cheia
+          Ecrã Inteiro
         </button>
       </div>
 
       <p class="helper-note">
-        Use o zoom do próprio leitor de PDF para ampliar a leitura e escolha <strong>Ajustar</strong> ao imprimir no papel.
+        Arraste ou clique nas páginas para folhear, use <strong>A+ / A-</strong> para ampliar e escolha <strong>Ajustar</strong> na impressão para não cortar margens.
       </p>
     </section>
 
@@ -379,7 +476,7 @@
       <form id="formIntegracao">
         <div class="field">
           <label for="nome">Nome Completo *</label>
-          <input type="text" id="nome" name="nome" required placeholder="Digite seu nome completo">
+          <input type="text" id="nome" name="nome" required placeholder="Digite o nome completo">
         </div>
 
         <div class="row">
@@ -396,7 +493,7 @@
 
         <div class="row">
           <div class="field">
-            <label for="clareza">1. Como você avalia a clareza das informações apresentadas no manual? *</label>
+            <label for="clareza">1. Como avalia a clareza das informações apresentadas no manual? *</label>
             <select id="clareza" name="clareza" required>
               <option value="">Selecione uma opção...</option>
               <option value="5 - Excelente">5 - Excelente (Muito claro e objetivo)</option>
@@ -408,7 +505,7 @@
           </div>
 
           <div class="field">
-            <label for="compreensao">2. Você compreendeu as normas de segurança (EPI), ponto e conduta? *</label>
+            <label for="compreensao">2. Compreendeu as normas de segurança (EPI), ponto e conduta? *</label>
             <select id="compreensao" name="compreensao" required>
               <option value="">Selecione uma opção...</option>
               <option value="5 - Totalmente">5 - Sim, compreendi totalmente</option>
@@ -421,13 +518,13 @@
 
         <div class="field">
           <label for="sugestao">Dúvidas ou observações para o RH (opcional)</label>
-          <textarea id="sugestao" name="sugestao" rows="3" placeholder="Se tiver alguma dúvida sobre normas, benefícios, ponto ou EPIs, escreva aqui."></textarea>
+          <textarea id="sugestao" name="sugestao" rows="3" placeholder="Se tiver alguma dúvida sobre normas, benefícios, ponto ou EPIs, registe aqui."></textarea>
         </div>
 
         <label class="aceite-box" for="ciente">
           <input type="checkbox" id="ciente" name="ciente" required>
           <span>
-            Declaro que recebi o acesso, li integralmente e estou de acordo com todas as normas, direitos e deveres previstos no
+            Declaro que recebi o acesso, li na íntegra e estou de acordo com todas as normas, direitos e deveres previstos no
             <strong>Manual do Colaborador / Regulamento Interno do Consórcio CR Santos</strong>.
           </span>
         </label>
@@ -440,7 +537,7 @@
       <div id="comprovanteBox">
         <div class="comprovante-topo">
           <h3>CONSÓRCIO CR SANTOS — COMPROVANTE DE CIÊNCIA E EFICÁCIA</h3>
-          <p>Registro de Integração, Avaliação de Treinamento e Acordo ao Regulamento Interno</p>
+          <p>Registo de Integração, Avaliação de Treinamento e Acordo ao Regulamento Interno</p>
         </div>
 
         <div id="comprovanteConteudo"></div>
@@ -456,105 +553,161 @@
 
         <div class="toolbar no-print" style="margin-top: 18px;">
           <button type="button" class="btn btn-print" onclick="window.print()">
-            Imprimir / Salvar Comprovante em PDF
+            Imprimir / Guardar Comprovante em PDF
           </button>
         </div>
       </div>
     </section>
   </main>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
   <script>
-    const PDF_URL = "Manual.CRSantos%20-%20OFICIAL.pdf";
+    const PDF_URL = "Manual.CRSantos - OFICIAL.pdf";
+    const PDF_ENCODED = encodeURI(PDF_URL);
     const VERSAO_MANUAL = "Manual CR Santos - Dez/2026";
 
-    function imprimirManual() {
-      const novaJanela = window.open(PDF_URL, "_blank");
-      if (novaJanela) {
-        novaJanela.addEventListener("load", function () {
-          setTimeout(function () {
-            novaJanela.print();
-          }, 250);
-        });
-      } else {
-        window.print();
+    let pageFlipInstance = null;
+    let totalPaginas = 0;
+    let proporcaoPagina = 0.707;
+    let zoomAtual = 1;
+    let carregouFlipbook = false;
+    let paginasRenderizadas = [];
+
+    function ativarVisualizadorDireto() {
+      if (carregouFlipbook) return;
+      const loadingMsg = document.getElementById("loadingMsg");
+      const zoomWrapper = document.getElementById("zoomWrapper");
+      const flipNav = document.getElementById("flipNav");
+      const iframe = document.getElementById("fallbackPdf");
+
+      loadingMsg.style.display = "none";
+      zoomWrapper.style.display = "none";
+      flipNav.style.display = "none";
+      iframe.src = PDF_ENCODED + "#view=FitH";
+      iframe.style.display = "block";
+    }
+
+    function calcularDimensoesPaginaUnica() {
+      const stage = document.getElementById("flipStage");
+      const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const dispLargura = Math.max(280, stage.clientWidth - 24);
+      const dispAltura = Math.max(340, (isFullscreen ? window.innerHeight - 110 : stage.clientHeight) - 12);
+
+      if (isFullscreen) {
+        const pageWidth = Math.min(Math.round(dispLargura * 0.78), 960);
+        const pageHeight = Math.round(pageWidth / proporcaoPagina);
+        return { pageWidth, pageHeight };
       }
-    }
 
-    async function alternarTelaCheia() {
-      const box = document.getElementById("viewerBox");
-      try {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          if (box.requestFullscreen) {
-            await box.requestFullscreen();
-          } else if (box.webkitRequestFullscreen) {
-            box.webkitRequestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-          }
-        }
-      } catch (err) {
-        window.open(PDF_URL, "_blank");
+      let pageHeight = Math.round(dispAltura * 1.05);
+      let pageWidth = Math.round(pageHeight * proporcaoPagina);
+
+      if (pageWidth > Math.round(dispLargura * 0.88)) {
+        pageWidth = Math.round(dispLargura * 0.88);
+        pageHeight = Math.round(pageWidth / proporcaoPagina);
       }
+
+      return { pageWidth, pageHeight };
     }
 
-    function escaparHtml(texto) {
-      const div = document.createElement("div");
-      div.textContent = texto;
-      return div.innerHTML;
-    }
+    function montarPageFlip(paginaInicial) {
+      const flipbookEl = document.getElementById("flipbook");
+      const dims = calcularDimensoesPaginaUnica();
 
-    function gerarCodigoRegistro(nome, documento) {
-      const base = (nome + "|" + documento + "|" + Date.now()).toUpperCase();
-      let hash = 0;
-      for (let i = 0; i < base.length; i++) {
-        hash = ((hash << 5) - hash) + base.charCodeAt(i);
-        hash |= 0;
+      if (pageFlipInstance && typeof pageFlipInstance.destroy === "function") {
+        pageFlipInstance.destroy();
       }
-      return "CRS-" + Math.abs(hash).toString(16).toUpperCase().padStart(6, "0");
+
+      flipbookEl.innerHTML = "";
+      paginasRenderizadas.forEach(function (canvas) {
+        const pageDiv = document.createElement("div");
+        pageDiv.className = "page-item";
+        pageDiv.appendChild(canvas);
+        flipbookEl.appendChild(pageDiv);
+      });
+
+      pageFlipInstance = new St.PageFlip(flipbookEl, {
+        width: dims.pageWidth,
+        height: dims.pageHeight,
+        size: "fixed",
+        minWidth: 240,
+        maxWidth: 1200,
+        minHeight: 320,
+        maxHeight: 1600,
+        showCover: false,
+        usePortrait: true,
+        mobileScrollSupport: true
+      });
+
+      pageFlipInstance.loadFromHTML(document.querySelectorAll("#flipbook .page-item"));
+
+      if (typeof paginaInicial === "number" && paginaInicial > 0) {
+        pageFlipInstance.flip(paginaInicial);
+      }
+      atualizarIndicadorPagina(paginaInicial || 0);
+
+      pageFlipInstance.on("flip", function (e) {
+        atualizarIndicadorPagina(e.data);
+      });
     }
 
-    document.getElementById("formIntegracao").addEventListener("submit", function (e) {
-      e.preventDefault();
+    async function inicializarFlipbook() {
+      const loadingMsg = document.getElementById("loadingMsg");
 
-      if (!document.getElementById("ciente").checked) {
+      if (!window.pdfjsLib || !window.St || !window.St.PageFlip) {
+        ativarVisualizadorDireto();
         return;
       }
 
-      const nome = document.getElementById("nome").value.trim();
-      const documento = document.getElementById("documento").value.trim();
-      const setor = document.getElementById("setor").value.trim();
-      const clareza = document.getElementById("clareza").value;
-      const compreensao = document.getElementById("compreensao").value;
-      const sugestao = document.getElementById("sugestao").value.trim() || "Nenhuma";
-      const dataHora = new Date().toLocaleString("pt-BR");
-      const codigo = gerarCodigoRegistro(nome, documento);
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-      document.getElementById("comprovanteConteudo").innerHTML =
-        '<div class="comprovante-linha"><strong>Código do Comprovante:</strong> ' + escaparHtml(codigo) + '</div>' +
-        '<div class="comprovante-linha"><strong>Data e Hora:</strong> ' + escaparHtml(dataHora) + '</div>' +
-        '<div class="comprovante-linha"><strong>Colaborador:</strong> ' + escaparHtml(nome) + '</div>' +
-        '<div class="comprovante-linha"><strong>CPF ou Matrícula:</strong> ' + escaparHtml(documento) + '</div>' +
-        '<div class="comprovante-linha"><strong>Cargo / Obra ou Setor:</strong> ' + escaparHtml(setor) + '</div>' +
-        '<div class="comprovante-linha"><strong>Avaliação — Clareza do Conteúdo:</strong> ' + escaparHtml(clareza) + '</div>' +
-        '<div class="comprovante-linha"><strong>Avaliação — Compreensão das Normas:</strong> ' + escaparHtml(compreensao) + '</div>' +
-        '<div class="comprovante-linha"><strong>Dúvidas / Observações:</strong> ' + escaparHtml(sugestao) + '</div>' +
-        '<div class="comprovante-linha"><strong>Documento de Referência:</strong> ' + escaparHtml(VERSAO_MANUAL) + '</div>' +
-        '<div class="comprovante-declaracao">' +
-          '<strong>Declaração de Recebimento e Acordo:</strong> Declaro que recebi acesso ao exemplar eletrônico do ' +
-          'Manual do Colaborador / Regulamento Interno do Consórcio CR Santos, li integralmente seu conteúdo, ' +
-          'compreendi as normas de segurança, conduta, direitos e deveres, e estou de pleno acordo com suas disposições.' +
-        '</div>';
+      try {
+        const pdfDoc = await pdfjsLib.getDocument({
+          url: PDF_ENCODED,
+          disableWorker: true
+        }).promise;
 
-      document.getElementById("assinaturaColaborador").textContent = nome + " (" + documento + ")";
+        totalPaginas = pdfDoc.numPages;
 
-      const box = document.getElementById("comprovanteBox");
-      box.style.display = "block";
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-  </script>
-</body>
-</html>
+        const primeiraPagina = await pdfDoc.getPage(1);
+        const vpBase = primeiraPagina.getViewport({ scale: 1 });
+        proporcaoPagina = vpBase.width / vpBase.height;
+
+        paginasRenderizadas = [];
+
+        for (let num = 1; num <= totalPaginas; num++) {
+          const page = await pdfDoc.getPage(num);
+          const viewport = page.getViewport({ scale: 1.75 });
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+
+          await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+          paginasRenderizadas.push(canvas);
+        }
+
+        loadingMsg.style.display = "none";
+        montarPageFlip(0);
+        carregouFlipbook = true;
+      } catch (err) {
+        ativarVisualizadorDireto();
+      }
+    }
+
+    function alterarZoom(delta) {
+      zoomAtual = Math.min(2.5, Math.max(0.7, Number((zoomAtual + delta).toFixed(2))));
+      aplicarZoom();
+    }
+
+    function resetarZoom() {
+      zoomAtual = 1;
+      aplicarZoom();
+    }
+
+    function aplicarZoom() {
+      const wrapper = document.getElementById("zoomWrapper");
+      wrapper.style.transform = "scale(" + zoomAtual + ")";
+      document.getElementById("zoomLabel").textContent = Math.round(zoomAtual * 100) + "%";
