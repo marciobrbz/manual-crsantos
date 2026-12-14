@@ -117,7 +117,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 1800px;
+      perspective: 2200px;
       overflow: hidden;
       position: relative;
       min-height: 0;
@@ -128,21 +128,35 @@
       height: 100%;
       transform-style: preserve-3d;
       transform-origin: left center;
-      transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      transition: transform 0.75s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.75s ease;
+      box-shadow: -8px 14px 32px rgba(0, 0, 0, 0.55);
       border-radius: 4px;
       background: #ffffff;
       position: relative;
       overflow: hidden;
     }
 
-    .book-sheet.virando-proximo {
-      transform: rotateY(-105deg);
+    /* Vinco lateral simulando lombada/dobra da página */
+    .book-sheet::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 26px;
+      pointer-events: none;
+      background: linear-gradient(to right, rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0));
     }
 
-    .book-sheet.virando-anterior {
+    .book-sheet.virar-proximo {
+      transform: rotateY(-78deg) scale(0.98);
+      box-shadow: 24px 18px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .book-sheet.virar-anterior {
       transform-origin: right center;
-      transform: rotateY(105deg);
+      transform: rotateY(78deg) scale(0.98);
+      box-shadow: -24px 18px 40px rgba(0, 0, 0, 0.65);
     }
 
     .book-sheet iframe {
@@ -202,13 +216,17 @@
   <script>
     const PDF_URL = "Manual.CRSantos%20-%20OFICIAL.pdf";
     let paginaAtual = 1;
+    let emAnimacao = false;
 
     function animarVirada(direcao, novaPagina) {
+      if (emAnimacao) return;
+      emAnimacao = true;
+
       const folha = document.getElementById("folha");
       const frame = document.getElementById("pdfFrame");
-      const classe = direcao === "proxima" ? "virando-proximo" : "virando-anterior";
+      const classe = direcao === "proxima" ? "virar-proximo" : "virar-anterior";
 
-      folha.classList.remove("virando-proximo", "virando-anterior");
+      folha.classList.remove("virar-proximo", "virar-anterior");
       void folha.offsetWidth;
       folha.classList.add(classe);
 
@@ -216,8 +234,12 @@
         paginaAtual = novaPagina;
         frame.src = PDF_URL + "#page=" + paginaAtual + "&view=FitH";
         document.getElementById("pageInfo").textContent = "Página " + paginaAtual;
+      }, 360);
+
+      setTimeout(function () {
         folha.classList.remove(classe);
-      }, 320);
+        emAnimacao = false;
+      }, 760);
     }
 
     function avancarPagina() {
