@@ -117,40 +117,63 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 1800px;
-      overflow: hidden;
+      perspective: 2200px;
+      overflow: auto;
       position: relative;
       min-height: 0;
     }
 
-    .book-sheet {
-      width: min(1040px, 96vw);
-      height: 100%;
-      transform-style: preserve-3d;
-      transform-origin: left center;
-      transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    #statusMsg {
+      color: #f8fafc;
+      font-size: 14px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .folha-box {
+      background: #ffffff;
+      box-shadow: -8px 14px 32px rgba(0, 0, 0, 0.55);
       border-radius: 4px;
-      background: #ffffff;
-      position: relative;
       overflow: hidden;
+      transform-origin: left center;
+      transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.45s ease, box-shadow 0.45s ease;
+      display: none;
+      max-width: 100%;
+      max-height: 100%;
+      cursor: pointer;
+      position: relative;
     }
 
-    .book-sheet.virando-proximo {
-      transform: rotateY(-105deg);
+    .folha-box::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 24px;
+      pointer-events: none;
+      background: linear-gradient(to right, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0));
     }
 
-    .book-sheet.virando-anterior {
+    .folha-box.virar-prox {
+      transform: rotateY(-75deg) scale(0.98);
+      opacity: 0.35;
+      box-shadow: 24px 18px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .folha-box.virar-ant {
       transform-origin: right center;
-      transform: rotateY(105deg);
+      transform: rotateY(75deg) scale(0.98);
+      opacity: 0.35;
+      box-shadow: -24px 18px 40px rgba(0, 0, 0, 0.65);
     }
 
-    .book-sheet iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
+    #paginaCanvas {
       display: block;
-      background: #ffffff;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
     }
 
     .bottom-nav {
@@ -160,12 +183,13 @@
       gap: 12px;
       margin-top: 8px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     #pageInfo {
       font-size: 14px;
       font-weight: bold;
-      min-width: 110px;
+      min-width: 130px;
       text-align: center;
     }
   </style>
@@ -187,8 +211,9 @@
     </div>
 
     <div id="stage">
-      <div id="folha" class="book-sheet">
-        <iframe id="pdfFrame" src="Manual.CRSantos%20-%20OFICIAL.pdf#view=FitH" title="Manual do Colaborador CR Santos"></iframe>
+      <div id="statusMsg">Carregando páginas do manual...</div>
+      <div id="folhaBox" class="folha-box" onclick="avancarPagina()" title="Clique para virar a página">
+        <canvas id="paginaCanvas"></canvas>
       </div>
     </div>
 
@@ -196,39 +221,144 @@
       <button type="button" class="btn btn-nav" onclick="voltarPagina()">Anterior</button>
       <span id="pageInfo">Página 1</span>
       <button type="button" class="btn btn-nav" onclick="avancarPagina()">Próxima</button>
+      <button type="button" class="btn btn-nav" onclick="ajustarZoom(-0.2)">A-</button>
+      <button type="button" class="btn btn-nav" onclick="resetarZoom()" id="zoomTxt">100%</button>
+      <button type="button" class="btn btn-nav" onclick="ajustarZoom(0.2)">A+</button>
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
-    const PDF_URL = "Manual.CRSantos%20-%20OFICIAL.pdf";
+    const PDF_URL = encodeURI("Manual.CRSantos - OFICIAL.pdf");
+
+    let pdfDoc = null;
     let paginaAtual = 1;
+    let totalPaginas = 1;
+    let zoomUsuario = 1;
+    let animando = false;
 
-    function animarVirada(direcao, novaPagina) {
-      const folha = document.getElementById("folha");
-      const frame = document.getElementById("pdfFrame");
-      const classe = direcao === "proxima" ? "virando-proximo" : "virando-anterior";
+    function calcularEscalaIdeal(page) {
+      const stage = document.getElementById("stage");
+      const vp1 = page.getViewport({ scale: 1 });
+      const dispW = Math.max(280, stage.clientWidth - 28);
+      const dispH = Math.max(320, stage.clientHeight - 20);
+      const escalaLargura = dispW / vp1.width;
+      const escalaAltura = dispH / vp1.height;
+      return Math.max(0.5, Math.min(escalaLargura, escalaAltura) * 1.35 * zoomUsuario);
+    }
 
-      folha.classList.remove("virando-proximo", "virando-anterior");
-      void folha.offsetWidth;
-      folha.classList.add(classe);
+    async function renderizarPagina(num, direcao) {
+      if (!pdfDoc || animando) return;
+      animando = true;
 
-      setTimeout(function () {
-        paginaAtual = novaPagina;
-        frame.src = PDF_URL + "#page=" + paginaAtual + "&view=FitH";
-        document.getElementById("pageInfo").textContent = "Página " + paginaAtual;
-        folha.classList.remove(classe);
-      }, 320);
+      const folhaBox = document.getElementById("folhaBox");
+      const canvas = document.getElementById("paginaCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const classeAnim = direcao === "prox" ? "virar-prox" : direcao === "ant" ? "virar-ant" : "";
+      if (classeAnim) {
+        folhaBox.classList.remove("virar-prox", "virar-ant");
+        void folhaBox.offsetWidth;
+        folhaBox.classList.add(classeAnim);
+        await new Promise(function (resolve) { setTimeout(resolve, 220); });
+      }
+
+      try {
+        const page = await pdfDoc.getPage(num);
+        const escala = calcularEscalaIdeal(page);
+        const viewport = page.getViewport({ scale: escala });
+
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+
+        await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+        paginaAtual = num;
+        document.getElementById("pageInfo").textContent = "Página " + paginaAtual + " de " + totalPaginas;
+        folhaBox.style.display = "block";
+      } finally {
+        if (classeAnim) {
+          folhaBox.classList.remove(classeAnim);
+        }
+        animando = false;
+      }
+    }
+
+    async function iniciarManual() {
+      const statusMsg = document.getElementById("statusMsg");
+      if (!window.pdfjsLib) {
+        statusMsg.textContent = "Não foi possível carregar o leitor de PDF. Verifique a conexão com a internet.";
+        return;
+      }
+
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+        pdfDoc = await pdfjsLib.getDocument({
+          url: PDF_URL,
+          disableWorker: true
+        }).promise;
+
+        totalPaginas = pdfDoc.numPages || 1;
+        statusMsg.style.display = "none";
+        await renderizarPagina(1, null);
+      } catch (err) {
+        statusMsg.textContent = "Não foi possível abrir o arquivo PDF. Verifique se o arquivo Manual.CRSantos - OFICIAL.pdf está no repositório.";
+      }
     }
 
     function avancarPagina() {
-      animarVirada("proxima", paginaAtual + 1);
+      if (pdfDoc && paginaAtual < totalPaginas) {
+        renderizarPagina(paginaAtual + 1, "prox");
+      }
     }
 
     function voltarPagina() {
-      if (paginaAtual > 1) {
-        animarVirada("anterior", paginaAtual - 1);
+      if (pdfDoc && paginaAtual > 1) {
+        renderizarPagina(paginaAtual - 1, "ant");
       }
     }
+
+    function ajustarZoom(delta) {
+      zoomUsuario = Math.min(2.2, Math.max(0.6, Number((zoomUsuario + delta).toFixed(2))));
+      document.getElementById("zoomTxt").textContent = Math.round(zoomUsuario * 100) + "%";
+      if (pdfDoc) {
+        renderizarPagina(paginaAtual, null);
+      }
+    }
+
+    function resetarZoom() {
+      zoomUsuario = 1;
+      document.getElementById("zoomTxt").textContent = "100%";
+      if (pdfDoc) {
+        renderizarPagina(paginaAtual, null);
+      }
+    }
+
+    function alternarTelaCheia() {
+      const wrap = document.getElementById("viewerWrap");
+      wrap.classList.toggle("tela-cheia-ativa");
+      document.body.style.overflow = wrap.classList.contains("tela-cheia-ativa") ? "hidden" : "";
+      if (pdfDoc) {
+        setTimeout(function () {
+          renderizarPagina(paginaAtual, null);
+        }, 80);
+      }
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        const wrap = document.getElementById("viewerWrap");
+        if (wrap.classList.contains("tela-cheia-ativa")) {
+          wrap.classList.remove("tela-cheia-ativa");
+          document.body.style.overflow = "";
+          if (pdfDoc) {
+            setTimeout(function () {
+              renderizarPagina(paginaAtual, null);
+            }, 80);
+          }
+        }
+      }
+    });
 
     function imprimirManual() {
       const win = window.open(PDF_URL, "_blank");
@@ -241,21 +371,7 @@
       }
     }
 
-    function alternarTelaCheia() {
-      const wrap = document.getElementById("viewerWrap");
-      const ativa = wrap.classList.toggle("tela-cheia-ativa");
-      document.body.style.overflow = ativa ? "hidden" : "";
-    }
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") {
-        const wrap = document.getElementById("viewerWrap");
-        if (wrap.classList.contains("tela-cheia-ativa")) {
-          wrap.classList.remove("tela-cheia-ativa");
-          document.body.style.overflow = "";
-        }
-      }
-    });
+    window.addEventListener("load", iniciarManual);
   </script>
 </body>
 </html>
