@@ -69,20 +69,21 @@
       border-bottom: 2px solid #e2e8f0;
     }
 
-    /* Área do flipbook ajustada com 100dvh para nunca cortar embaixo */
+    /* Área do flipbook: página única ampla e sem cortar embaixo */
     #viewerBox {
       position: relative;
       width: 100%;
-      min-height: 460px;
-      max-height: calc(100dvh - 180px);
+      min-height: 540px;
+      height: calc(100dvh - 210px);
+      max-height: 920px;
       background: #1e293b;
       border: 1px solid var(--borda);
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       overflow: hidden;
     }
 
@@ -94,8 +95,7 @@
       min-height: 100dvh;
       border-radius: 0;
       border: none;
-      padding: 12px 16px 16px;
-      justify-content: space-between;
+      padding: 10px 14px 12px;
     }
 
     .fullscreen-bar {
@@ -105,7 +105,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 6px 12px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       background: #0f172a;
       color: #ffffff;
       border-radius: 6px;
@@ -124,8 +124,16 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      overflow: auto;
       position: relative;
+    }
+
+    #zoomWrapper {
+      transform-origin: center center;
+      transition: transform 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     #flipbook {
@@ -134,7 +142,7 @@
 
     .page-item {
       background: #ffffff;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -159,8 +167,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      margin-top: 10px;
+      gap: 10px;
+      margin-top: 8px;
       flex-shrink: 0;
       flex-wrap: wrap;
     }
@@ -169,7 +177,7 @@
       color: #f8fafc;
       font-size: 13px;
       font-weight: bold;
-      min-width: 110px;
+      min-width: 135px;
       text-align: center;
     }
 
@@ -202,7 +210,7 @@
 
     .btn-nav {
       background: #475569;
-      padding: 7px 14px;
+      padding: 7px 12px;
       font-size: 13px;
     }
 
@@ -391,8 +399,8 @@
 
     @media (max-width: 640px) {
       #viewerBox {
-        min-height: 360px;
-        max-height: calc(100dvh - 160px);
+        min-height: 430px;
+        height: calc(100dvh - 170px);
         padding: 10px;
       }
       .btn {
@@ -405,7 +413,7 @@
 
   <header>
     <h1>Consórcio CR Santos — Manual do Colaborador</h1>
-    <p>Passe as páginas do manual, imprima se necessário, responda à pesquisa de eficácia e gere seu comprovante.</p>
+    <p>Passe as páginas do manual, ajuste o zoom se precisar, imprima e gere seu comprovante de aceite.</p>
   </header>
 
   <main class="container">
@@ -419,14 +427,19 @@
         </div>
 
         <div class="flip-stage" id="flipStage">
-          <div id="loadingMsg" class="status-loading">Carregando páginas do manual para visualização em flipbook...</div>
-          <div id="flipbook"></div>
+          <div id="loadingMsg" class="status-loading">Carregando páginas do manual...</div>
+          <div id="zoomWrapper">
+            <div id="flipbook"></div>
+          </div>
         </div>
 
         <div class="flip-nav">
           <button type="button" class="btn btn-nav" onclick="paginaAnterior()">Página Anterior</button>
           <span class="page-indicator" id="pageIndicator">Página 1</span>
           <button type="button" class="btn btn-nav" onclick="proximaPagina()">Próxima Página</button>
+          <button type="button" class="btn btn-nav" onclick="alterarZoom(-0.15)" title="Diminuir zoom">A-</button>
+          <button type="button" class="btn btn-nav" onclick="resetarZoom()" id="zoomLabel" title="Zoom 100%">100%</button>
+          <button type="button" class="btn btn-nav" onclick="alterarZoom(0.15)" title="Aumentar zoom">A+</button>
         </div>
       </div>
 
@@ -443,7 +456,7 @@
       </div>
 
       <p class="helper-note">
-        Clique ou arraste os cantos das páginas para virar. Na impressão física, mantenha a escala em <strong>Ajustar</strong> para não cortar bordas.
+        Arraste ou clique na página para virar, use <strong>A+ / A-</strong> para ampliar a leitura e deixe a escala em <strong>Ajustar</strong> ao imprimir no papel.
       </p>
     </section>
 
@@ -545,205 +558,17 @@
 
     let pageFlipInstance = null;
     let totalPaginas = 0;
-    let proporcaoPagina = 0.707; // A4 retrato aproximado
+    let proporcaoPagina = 0.707;
+    let zoomAtual = 1;
 
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-    function calcularDimensoesFlip() {
+    function calcularDimensoesPaginaUnica() {
       const stage = document.getElementById("flipStage");
       const isFullscreen = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-      const dispLargura = Math.max(260, stage.clientWidth - 20);
-      const dispAltura = Math.max(280, (isFullscreen ? window.innerHeight - 135 : stage.clientHeight) - 16);
+      const dispLargura = Math.max(260, stage.clientWidth - 24);
+      const dispAltura = Math.max(320, (isFullscreen ? window.innerHeight - 135 : stage.clientHeight) - 16);
 
-      const modoDuplo = dispLargura >= 680;
-      let pageHeight = dispAltura;
-      let pageWidth = Math.round(pageHeight * proporcaoPagina);
-
-      const larguraTotalDesejada = modoDuplo ? pageWidth * 2 : pageWidth;
-      if (larguraTotalDesejada > dispLargura) {
-        pageWidth = Math.floor(modoDuplo ? dispLargura / 2 : dispLargura);
-        pageHeight = Math.round(pageWidth / proporcaoPagina);
-      }
-
-      return { pageWidth, pageHeight, modoDuplo };
-    }
-
-    async function inicializarFlipbook() {
-      const loadingMsg = document.getElementById("loadingMsg");
-      const flipbookEl = document.getElementById("flipbook");
-
-      try {
-        const pdfDoc = await pdfjsLib.getDocument(PDF_URL).promise;
-        totalPaginas = pdfDoc.numPages;
-
-        const primeiraPagina = await pdfDoc.getPage(1);
-        const vpBase = primeiraPagina.getViewport({ scale: 1 });
-        proporcaoPagina = vpBase.width / vpBase.height;
-
-        flipbookEl.innerHTML = "";
-
-        for (let num = 1; num <= totalPaginas; num++) {
-          const page = await pdfDoc.getPage(num);
-          const viewport = page.getViewport({ scale: 1.5 });
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-
-          await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
-          const pageDiv = document.createElement("div");
-          pageDiv.className = "page-item";
-          pageDiv.appendChild(canvas);
-          flipbookEl.appendChild(pageDiv);
-        }
-
-        loadingMsg.style.display = "none";
-
-        const dims = calcularDimensoesFlip();
-        pageFlipInstance = new St.PageFlip(flipbookEl, {
-          width: dims.pageWidth,
-          height: dims.pageHeight,
-          size: "fixed",
-          minWidth: 220,
-          maxWidth: 900,
-          minHeight: 280,
-          maxHeight: 1100,
-          showCover: true,
-          usePortrait: !dims.modoDuplo,
-          mobileScrollSupport: true
-        });
-
-        pageFlipInstance.loadFromHTML(document.querySelectorAll("#flipbook .page-item"));
-        atualizarIndicadorPagina(0);
-
-        pageFlipInstance.on("flip", function (e) {
-          atualizarIndicadorPagina(e.data);
-        });
-      } catch (err) {
-        loadingMsg.textContent =
-          "Não foi possível renderizar o flipbook neste ambiente. Use o botão 'Baixar Manual em PDF' ou 'Imprimir Manual' abaixo.";
-      }
-    }
-
-    function atualizarIndicadorPagina(indiceZero) {
-      const atual = Math.min(totalPaginas || 1, (indiceZero || 0) + 1);
-      document.getElementById("pageIndicator").textContent = "Página " + atual + " de " + (totalPaginas || 1);
-    }
-
-    function paginaAnterior() {
-      if (pageFlipInstance) {
-        pageFlipInstance.flipPrev();
-      }
-    }
-
-    function proximaPagina() {
-      if (pageFlipInstance) {
-        pageFlipInstance.flipNext();
-      }
-    }
-
-    function imprimirManual() {
-      const novaJanela = window.open(PDF_URL, "_blank");
-      if (novaJanela) {
-        novaJanela.addEventListener("load", function () {
-          setTimeout(function () {
-            novaJanela.print();
-          }, 250);
-        });
-      } else {
-        window.print();
-      }
-    }
-
-    async function alternarTelaCheia() {
-      const box = document.getElementById("viewerBox");
-      try {
-        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-          if (box.requestFullscreen) {
-            await box.requestFullscreen();
-          } else if (box.webkitRequestFullscreen) {
-            box.webkitRequestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          } else if (document.webkitExitFullscreen) {
-            document.webkitExitFullscreen();
-          }
-        }
-      } catch (err) {
-        window.open(PDF_URL, "_blank");
-      }
-    }
-
-    document.addEventListener("fullscreenchange", function () {
-      if (pageFlipInstance) {
-        const paginaAtual = pageFlipInstance.getCurrentPageIndex();
-        const dims = calcularDimensoesFlip();
-        pageFlipInstance.updateFromHtml(document.querySelectorAll("#flipbook .page-item"));
-        pageFlipInstance.flip(paginaAtual);
-        atualizarIndicadorPagina(paginaAtual);
-      }
-    });
-
-    function escaparHtml(texto) {
-      const div = document.createElement("div");
-      div.textContent = texto;
-      return div.innerHTML;
-    }
-
-    function gerarCodigoRegistro(nome, documento) {
-      const base = (nome + "|" + documento + "|" + Date.now()).toUpperCase();
-      let hash = 0;
-      for (let i = 0; i < base.length; i++) {
-        hash = ((hash << 5) - hash) + base.charCodeAt(i);
-        hash |= 0;
-      }
-      return "CRS-" + Math.abs(hash).toString(16).toUpperCase().padStart(6, "0");
-    }
-
-    document.getElementById("formIntegracao").addEventListener("submit", function (e) {
-      e.preventDefault();
-
-      if (!document.getElementById("ciente").checked) {
-        return;
-      }
-
-      const nome = document.getElementById("nome").value.trim();
-      const documento = document.getElementById("documento").value.trim();
-      const setor = document.getElementById("setor").value.trim();
-      const clareza = document.getElementById("clareza").value;
-      const compreensao = document.getElementById("compreensao").value;
-      const sugestao = document.getElementById("sugestao").value.trim() || "Nenhuma";
-      const dataHora = new Date().toLocaleString("pt-BR");
-      const codigo = gerarCodigoRegistro(nome, documento);
-
-      document.getElementById("comprovanteConteudo").innerHTML =
-        '<div class="comprovante-linha"><strong>Código do Comprovante:</strong> ' + escaparHtml(codigo) + '</div>' +
-        '<div class="comprovante-linha"><strong>Data e Hora:</strong> ' + escaparHtml(dataHora) + '</div>' +
-        '<div class="comprovante-linha"><strong>Colaborador:</strong> ' + escaparHtml(nome) + '</div>' +
-        '<div class="comprovante-linha"><strong>CPF ou Matrícula:</strong> ' + escaparHtml(documento) + '</div>' +
-        '<div class="comprovante-linha"><strong>Cargo / Obra ou Setor:</strong> ' + escaparHtml(setor) + '</div>' +
-        '<div class="comprovante-linha"><strong>Avaliação — Clareza do Conteúdo:</strong> ' + escaparHtml(clareza) + '</div>' +
-        '<div class="comprovante-linha"><strong>Avaliação — Compreensão das Normas:</strong> ' + escaparHtml(compreensao) + '</div>' +
-        '<div class="comprovante-linha"><strong>Dúvidas / Observações:</strong> ' + escaparHtml(sugestao) + '</div>' +
-        '<div class="comprovante-linha"><strong>Documento de Referência:</strong> ' + escaparHtml(VERSAO_MANUAL) + '</div>' +
-        '<div class="comprovante-declaracao">' +
-          '<strong>Declaração de Recebimento e Acordo:</strong> Declaro que recebi acesso ao exemplar eletrônico do ' +
-          'Manual do Colaborador / Regulamento Interno do Consórcio CR Santos, li integralmente seu conteúdo, ' +
-          'compreendi as normas de segurança, conduta, direitos e deveres, e estou de pleno acordo com suas disposições.' +
-        '</div>';
-
-      document.getElementById("assinaturaColaborador").textContent = nome + " (" + documento + ")";
-
-      const box = document.getElementById("comprovanteBox");
-      box.style.display = "block";
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
-
-    window.addEventListener("DOMContentLoaded", inicializarFlipbook);
-  </script>
-</body>
-</html>
+      // Usa 1 página grande por vez para máxima legibilidade em tela cheia e no card
+      let pageHeight = dispAltura
