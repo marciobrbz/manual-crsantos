@@ -5,15 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manual do Colaborador - Consórcio CR Santos</title>
 
-    <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <!-- PageFlip (Efeito Livro Realista) com backup automático -->
     <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
-    <script>
-        if (!window.St || !window.St.PageFlip) {
-            document.write('<script src="https://unpkg.com/page-flip@2.0.7/dist/js/page-flip.browser.min.js"><\/script>');
-        }
-    </script>
 
     <style>
         * {
@@ -47,9 +40,6 @@
         }
 
         .header-title {
-            display: flex;
-            align-items: center;
-            gap: 8px;
             font-size: 1.05rem;
             font-weight: 700;
         }
@@ -74,17 +64,21 @@
             align-items: center;
             gap: 5px;
             text-decoration: none;
-            transition: background 0.2s, transform 0.1s;
         }
 
-        button:hover, .btn-link:hover { background-color: #075985; }
-        button:active, .btn-link:active { transform: scale(0.97); }
+        button:hover, .btn-link:hover {
+            background-color: #075985;
+        }
 
-        .btn-pdf { background-color: #16a34a; border-color: #15803d; }
-        .btn-pdf:hover { background-color: #15803d; }
+        .btn-pdf {
+            background-color: #16a34a;
+            border-color: #15803d;
+        }
 
-        .btn-termo { background-color: #f59e0b; border-color: #d97706; color: #fff; }
-        .btn-termo:hover { background-color: #d97706; }
+        .btn-termo {
+            background-color: #d97706;
+            border-color: #b45309;
+        }
 
         .page-counter {
             background: rgba(0, 0, 0, 0.25);
@@ -96,16 +90,26 @@
             text-align: center;
         }
 
-        /* Área do Livro */
+        #status-bar {
+            max-width: 850px;
+            width: 94%;
+            margin: 16px auto 0 auto;
+            background: #ffffff;
+            border-left: 5px solid #0284c7;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
         #book-viewport {
             width: 100%;
-            min-height: 75vh;
+            min-height: 68vh;
             overflow: auto;
             display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-            align-items: center;
-            padding: 25px 15px;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px 15px;
         }
 
         #zoom-wrapper {
@@ -117,13 +121,13 @@
         }
 
         #book-container {
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            background: #ffffff;
         }
 
         .page {
             background-color: #ffffff;
             overflow: hidden;
-            border: 1px solid #cbd5e1;
         }
 
         .page canvas {
@@ -133,15 +137,14 @@
             object-fit: contain;
         }
 
-        /* Avaliação e Termo de Ciência */
         #avaliacao-section {
             max-width: 850px;
             width: 94%;
             margin: 20px auto 50px auto;
-            background: white;
+            background: #ffffff;
             border-radius: 12px;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-            padding: 35px;
+            padding: 32px;
             border-top: 6px solid #0284c7;
         }
 
@@ -150,27 +153,22 @@
             justify-content: space-between;
             align-items: center;
             border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 15px;
-            margin-bottom: 25px;
+            padding-bottom: 14px;
+            margin-bottom: 22px;
             flex-wrap: wrap;
             gap: 10px;
         }
 
-        .doc-header h2 { color: #0284c7; font-size: 1.4rem; }
-        .doc-header span {
-            background: #e0f2fe;
-            color: #0369a1;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 0.85rem;
-            font-weight: 700;
+        .doc-header h2 {
+            color: #0284c7;
+            font-size: 1.35rem;
         }
 
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px;
-            margin-bottom: 25px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
         }
 
         .form-group {
@@ -179,92 +177,109 @@
             gap: 6px;
         }
 
-        .form-group label { font-size: 0.9rem; font-weight: 600; color: #334155; }
+        .form-group label {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
         .form-group input, .form-group textarea {
             padding: 10px 12px;
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
             font-size: 0.95rem;
-            outline: none;
         }
 
         .eval-box {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 25px;
+            padding: 18px;
+            margin-bottom: 22px;
         }
 
-        .eval-box h3 { font-size: 1.05rem; color: #0f172a; margin-bottom: 15px; }
+        .eval-box h3 {
+            font-size: 1.05rem;
+            margin-bottom: 14px;
+        }
 
         .question-row {
-            margin-bottom: 16px;
-            padding-bottom: 14px;
+            margin-bottom: 14px;
+            padding-bottom: 12px;
             border-bottom: 1px dashed #cbd5e1;
         }
-        .question-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .question-row p { font-size: 0.94rem; font-weight: 600; margin-bottom: 8px; color: #1e293b; }
 
-        .radio-options { display: flex; flex-wrap: wrap; gap: 15px; }
+        .question-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .question-row p {
+            font-size: 0.94rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .radio-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
         .radio-options label {
             display: flex;
             align-items: center;
             gap: 6px;
             font-size: 0.9rem;
             cursor: pointer;
-            background: white;
+            background: #ffffff;
             padding: 6px 12px;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
         }
-        .radio-options input[type="radio"] { accent-color: #0284c7; width: 16px; height: 16px; }
 
         .termo-box {
             background: #eff6ff;
             border: 2px solid #3b82f6;
             border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 25px;
+            padding: 18px;
+            margin-bottom: 22px;
         }
 
         .termo-text {
             font-size: 0.92rem;
             line-height: 1.55;
             color: #1e3a8a;
-            margin-bottom: 15px;
+            margin-bottom: 14px;
             text-align: justify;
         }
 
         .checkbox-ciente {
             display: flex;
             align-items: flex-start;
-            gap: 12px;
-            background: white;
-            padding: 14px;
+            gap: 10px;
+            background: #ffffff;
+            padding: 12px;
             border-radius: 8px;
             border: 1.5px solid #2563eb;
             cursor: pointer;
             font-weight: 700;
             color: #1e3a8a;
-            font-size: 0.98rem;
         }
 
         .checkbox-ciente input[type="checkbox"] {
-            width: 22px;
-            height: 22px;
+            width: 20px;
+            height: 20px;
             margin-top: 2px;
-            accent-color: #16a34a;
-            cursor: pointer;
             flex-shrink: 0;
         }
 
         .signature-area {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 40px;
-            margin-top: 45px;
-            padding-top: 10px;
+            gap: 36px;
+            margin-top: 40px;
         }
 
         .sig-line {
@@ -280,23 +295,305 @@
             justify-content: center;
             background-color: #16a34a;
             border: none;
-            padding: 15px;
-            font-size: 1.05rem;
+            padding: 14px;
+            font-size: 1rem;
             border-radius: 8px;
-            margin-top: 10px;
-            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
+            margin-top: 24px;
         }
-        .btn-print-receipt:hover { background-color: #15803d; }
 
-        #loader {
-            position: fixed;
-            inset: 0;
-            background: rgba(255, 255, 255, 0.96);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 999;
-            color: #0284c7;
-            font-weight: 600;
-            gap:
+        @media (max-width: 700px) {
+            button span, .btn-link span {
+                display: none;
+            }
+            .signature-area {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media print {
+            body {
+                background: #ffffff !important;
+            }
+            header, #status-bar, #book-viewport, .btn-print-receipt, .no-print {
+                display: none !important;
+            }
+            #avaliacao-section {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 8px !important;
+                box-shadow: none !important;
+                border-top: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">Manual do Colaborador - Consórcio CR Santos</div>
+        <div class="controls">
+            <button id="btn-prev" type="button">◀ <span>Anterior</span></button>
+            <div class="page-counter" id="page-info">Pág. 1 / 8</div>
+            <button id="btn-next" type="button"><span>Próxima</span> ▶</button>
+
+            <button id="btn-zoom-out" type="button">➖</button>
+            <button id="btn-zoom-reset" type="button">🔍 100%</button>
+            <button id="btn-zoom-in" type="button">➕</button>
+
+            <a href="#avaliacao-section" class="btn-link btn-termo">✍️ <span>Ciente / Avaliação</span></a>
+            <a id="btn-download-pdf" href="Manual.CRSantos - OFICIAL.pdf" target="_blank" class="btn-link btn-pdf">📄 <span>PDF Manual</span></a>
+        </div>
+    </header>
+
+    <div id="status-bar">Carregando páginas do manual...</div>
+
+    <main id="book-viewport">
+        <div id="zoom-wrapper">
+            <div id="book-container"></div>
+        </div>
+    </main>
+
+    <section id="avaliacao-section">
+        <div class="doc-header">
+            <div>
+                <h2>Avaliação de Eficácia e Termo de Recebimento</h2>
+                <small style="color: #64748b;">Integração de Novos Colaboradores — Recursos Humanos</small>
+            </div>
+            <strong>CONSÓRCIO CR SANTOS</strong>
+        </div>
+
+        <p class="no-print" style="margin-bottom: 18px; font-size: 0.92rem; color: #475569;">
+            Preencha os dados abaixo, responda à avaliação de eficácia, marque <strong>CIENTE E DE ACORDO</strong> e clique no botão verde para imprimir ou salvar o recibo em PDF.
+        </p>
+
+        <div class="form-grid">
+            <div class="form-group">
+                <label for="nome">Nome Completo do Colaborador *</label>
+                <input type="text" id="nome" placeholder="Digite o nome completo">
+            </div>
+            <div class="form-group">
+                <label for="cpf">CPF ou Matrícula *</label>
+                <input type="text" id="cpf" placeholder="000.000.000-00">
+            </div>
+            <div class="form-group">
+                <label for="cargo">Cargo / Função *</label>
+                <input type="text" id="cargo" placeholder="Ex: Pedreiro, Operador, Auxiliar">
+            </div>
+            <div class="form-group">
+                <label for="data">Data da Integração *</label>
+                <input type="date" id="data">
+            </div>
+        </div>
+
+        <div class="eval-box">
+            <h3>Avaliação de Eficácia da Integração e Leitura do Manual</h3>
+
+            <div class="question-row">
+                <p>1. As informações sobre jornada de trabalho, ponto facial, faltas e atestados ficaram claras?</p>
+                <div class="radio-options">
+                    <label><input type="radio" name="q1" value="Sim, totalmente" checked> Sim, totalmente</label>
+                    <label><input type="radio" name="q1" value="Parcialmente"> Parcialmente</label>
+                    <label><input type="radio" name="q1" value="Preciso de esclarecimento"> Preciso de esclarecimento</label>
+                </div>
+            </div>
+
+            <div class="question-row">
+                <p>2. As regras de Segurança do Trabalho e uso obrigatório de EPIs ficaram compreendidas?</p>
+                <div class="radio-options">
+                    <label><input type="radio" name="q2" value="Sim, totalmente" checked> Sim, totalmente</label>
+                    <label><input type="radio" name="q2" value="Parcialmente"> Parcialmente</label>
+                    <label><input type="radio" name="q2" value="Preciso de esclarecimento"> Preciso de esclarecimento</label>
+                </div>
+            </div>
+
+            <div class="question-row">
+                <p>3. As orientações sobre salário, adiantamento, Vale Alimentação e refeições na obra ficaram claras?</p>
+                <div class="radio-options">
+                    <label><input type="radio" name="q3" value="Sim, totalmente" checked> Sim, totalmente</label>
+                    <label><input type="radio" name="q3" value="Parcialmente"> Parcialmente</label>
+                    <label><input type="radio" name="q3" value="Preciso de esclarecimento"> Preciso de esclarecimento</label>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 12px;">
+                <label for="obs">Dúvidas ou observações para o RH (opcional):</label>
+                <textarea id="obs" rows="2" placeholder="Escreva aqui se houver dúvidas..."></textarea>
+            </div>
+        </div>
+
+        <div class="termo-box">
+            <p class="termo-text">
+                <strong>DECLARAÇÃO DE RECEBIMENTO E CIÊNCIA:</strong> Declaro que recebi, li e estou ciente das normas, políticas de Recursos Humanos, benefícios, segurança do trabalho e regulamento interno constantes no <strong>Manual do Colaborador do Consórcio CR Santos</strong>, comprometendo-me a cumpri-los durante meu contrato de trabalho.
+            </p>
+            <label class="checkbox-ciente">
+                <input type="checkbox" id="check-ciente">
+                <span>CIENTE E DE ACORDO — Confirmo a leitura do manual e o preenchimento desta avaliação.</span>
+            </label>
+        </div>
+
+        <div class="signature-area">
+            <div class="sig-line">Assinatura do Colaborador</div>
+            <div class="sig-line">Visto — Recursos Humanos (Consórcio CR Santos)</div>
+        </div>
+
+        <button type="button" class="btn-print-receipt" onclick="imprimirRecibo()">
+            Imprimir Recibo ou Salvar em PDF para entregar ao RH
+        </button>
+    </section>
+
+    <script>
+        document.getElementById('data').valueAsDate = new Date();
+
+        const pdfCandidates = [
+            'Manual.CRSantos - OFICIAL.pdf',
+            'Manual.CRSantos-OFICIAL.pdf',
+            'manual.pdf',
+            'Manual.pdf'
+        ];
+
+        let pageFlip = null;
+        let currentZoom = 1;
+        let baseHeight = 620;
+
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        async function loadPdfDocument() {
+            for (const fileName of pdfCandidates) {
+                try {
+                    const encoded = encodeURI(fileName);
+                    const doc = await pdfjsLib.getDocument(encoded).promise;
+                    document.getElementById('btn-download-pdf').href = encoded;
+                    return { doc, fileName };
+                } catch (_) {}
+            }
+            throw new Error('Arquivo PDF não encontrado na pasta do index.html.');
+        }
+
+        async function startBook() {
+            const statusBar = document.getElementById('status-bar');
+            const bookContainer = document.getElementById('book-container');
+
+            if (!window.pdfjsLib || !window.St || !window.St.PageFlip) {
+                statusBar.innerHTML = 'Não foi possível carregar as bibliotecas externas do livro nesta conexão. Verifique sua rede ou use o botão <strong>PDF Manual</strong> no topo.';
+                return;
+            }
+
+            try {
+                const { doc: pdf, fileName } = await loadPdfDocument();
+                const total = pdf.numPages;
+
+                for (let i = 1; i <= total; i++) {
+                    statusBar.textContent = `Carregando página ${i} de ${total} (${fileName})...`;
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 2.5 });
+
+                    const pageDiv = document.createElement('div');
+                    pageDiv.className = 'page';
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    await page.render({
+                        canvasContext: canvas.getContext('2d'),
+                        viewport
+                    }).promise;
+
+                    pageDiv.appendChild(canvas);
+                    bookContainer.appendChild(pageDiv);
+                }
+
+                const isMobile = window.innerWidth < 768;
+                const baseWidth = isMobile ? Math.min(window.innerWidth - 36, 390) : 440;
+                baseHeight = Math.round(baseWidth * 1.414);
+
+                pageFlip = new St.PageFlip(bookContainer, {
+                    width: baseWidth,
+                    height: baseHeight,
+                    size: 'fixed',
+                    minWidth: 260,
+                    maxWidth: 600,
+                    minHeight: 370,
+                    maxHeight: 850,
+                    showCover: true,
+                    maxShadowOpacity: 0.5,
+                    mobileScrollSupport: true
+                });
+
+                pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+                document.getElementById('page-info').textContent = `Pág. 1 / ${total}`;
+
+                pageFlip.on('flip', (e) => {
+                    document.getElementById('page-info').textContent = `Pág. ${e.data + 1} / ${total}`;
+                });
+
+                statusBar.textContent = 'Manual carregado: arraste as páginas ou use os botões Anterior/Próxima e o zoom até 250%.';
+            } catch (err) {
+                statusBar.innerHTML = `O livro não pôde ser montado automaticamente (${err.message}). Confira se <strong>Manual.CRSantos - OFICIAL.pdf</strong> está na mesma pasta do <code>index.html</code>.`;
+            }
+        }
+
+        document.getElementById('btn-prev').addEventListener('click', () => {
+            if (pageFlip) pageFlip.flipPrev();
+        });
+
+        document.getElementById('btn-next').addEventListener('click', () => {
+            if (pageFlip) pageFlip.flipNext();
+        });
+
+        const zoomWrapper = document.getElementById('zoom-wrapper');
+        const btnZoomReset = document.getElementById('btn-zoom-reset');
+
+        function applyZoom() {
+            zoomWrapper.style.transform = `scale(${currentZoom})`;
+            const extra = (baseHeight * currentZoom) - baseHeight;
+            zoomWrapper.style.marginBottom = extra > 0 ? `${extra}px` : '0px';
+            btnZoomReset.textContent = `🔍 ${Math.round(currentZoom * 100)}%`;
+        }
+
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+            if (currentZoom < 2.5) {
+                currentZoom = Math.round((currentZoom + 0.25) * 100) / 100;
+                applyZoom();
+            }
+        });
+
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+            if (currentZoom > 0.75) {
+                currentZoom = Math.round((currentZoom - 0.25) * 100) / 100;
+                applyZoom();
+            }
+        });
+
+        btnZoomReset.addEventListener('click', () => {
+            currentZoom = 1;
+            applyZoom();
+        });
+
+        function imprimirRecibo() {
+            const nome = document.getElementById('nome').value.trim();
+            const cpf = document.getElementById('cpf').value.trim();
+            const cargo = document.getElementById('cargo').value.trim();
+            const ciente = document.getElementById('check-ciente').checked;
+
+            if (!nome || !cpf || !cargo) {
+                alert('Preencha Nome Completo, CPF/Matrícula e Cargo antes de imprimir.');
+                return;
+            }
+            if (!ciente) {
+                alert('Marque a caixa CIENTE E DE ACORDO antes de imprimir.');
+                return;
+            }
+
+            currentZoom = 1;
+            applyZoom();
+            window.print();
+        }
+
+        window.addEventListener('load', startBook);
+    </script>
+</body>
+</html>
