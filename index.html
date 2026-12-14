@@ -310,20 +310,134 @@
             }
         }
 
+        /* REGRAS CRÍTICAS PARA IMPRESSÃO EM 1 PÁGINA (A4) */
         @media print {
-            body {
-                background: #ffffff !important;
+            @page {
+                size: A4 portrait;
+                margin: 8mm 12mm 8mm 12mm; /* Margens compactas na página */
             }
+
+            html, body {
+                background: #ffffff !important;
+                height: 100%;
+                overflow: hidden;
+            }
+
             header, #status-bar, #book-viewport, .btn-print-receipt, .no-print {
                 display: none !important;
             }
+
             #avaliacao-section {
                 width: 100% !important;
                 max-width: 100% !important;
                 margin: 0 !important;
-                padding: 8px !important;
+                padding: 0 !important;
                 box-shadow: none !important;
                 border-top: none !important;
+                display: flex;
+                flex-direction: column;
+                height: 100%;
+                justify-content: space-between;
+            }
+
+            .doc-header {
+                margin-bottom: 8px !important;
+                padding-bottom: 6px !important;
+            }
+
+            .doc-header h2 {
+                font-size: 1.15rem !important;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr 1fr !important;
+                gap: 8px !important;
+                margin-bottom: 10px !important;
+            }
+
+            .form-group label {
+                font-size: 0.78rem !important;
+            }
+
+            .form-group input {
+                padding: 6px 8px !important;
+                font-size: 0.82rem !important;
+                height: 30px !important;
+            }
+
+            .eval-box {
+                padding: 10px !important;
+                margin-bottom: 10px !important;
+                border: 1px solid #cbd5e1 !important;
+                background: #fafafa !important;
+            }
+
+            .eval-box h3 {
+                font-size: 0.85rem !important;
+                margin-bottom: 8px !important;
+            }
+
+            .question-row {
+                margin-bottom: 6px !important;
+                padding-bottom: 6px !important;
+            }
+
+            .question-row p {
+                font-size: 0.78rem !important;
+                margin-bottom: 4px !important;
+            }
+
+            .radio-options {
+                gap: 12px !important;
+            }
+
+            .radio-options label {
+                font-size: 0.75rem !important;
+                padding: 3px 8px !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+
+            .form-group textarea {
+                padding: 5px 8px !important;
+                font-size: 0.8rem !important;
+                height: 32px !important;
+            }
+
+            .termo-box {
+                padding: 10px !important;
+                margin-bottom: 12px !important;
+                border: 1.5px solid #2563eb !important;
+                background: #f0f7ff !important;
+            }
+
+            .termo-text {
+                font-size: 0.76rem !important;
+                line-height: 1.4 !important;
+                margin-bottom: 8px !important;
+            }
+
+            .checkbox-ciente {
+                padding: 6px 10px !important;
+                font-size: 0.78rem !important;
+                border: 1px solid #2563eb !important;
+            }
+
+            .checkbox-ciente input[type="checkbox"] {
+                width: 15px !important;
+                height: 15px !important;
+            }
+
+            .signature-area {
+                margin-top: 25px !important;
+                gap: 40px !important;
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+            }
+
+            .sig-line {
+                font-size: 0.78rem !important;
+                padding-top: 6px !important;
+                border-top: 1.2px solid #334155 !important;
             }
         }
     </style>
@@ -418,7 +532,7 @@
 
             <div class="form-group" style="margin-top: 12px;">
                 <label for="obs">Dúvidas ou observações para o RH (opcional):</label>
-                <textarea id="obs" rows="2" placeholder="Escreva aqui se houver dúvidas..."></textarea>
+                <textarea id="obs" rows="1" placeholder="Escreva aqui se houver dúvidas..."></textarea>
             </div>
         </div>
 
@@ -486,114 +600,12 @@
                 const total = pdf.numPages;
 
                 for (let i = 1; i <= total; i++) {
-                    statusBar.textContent = `Carregando página ${i} de ${total} (${fileName})...`;
-                    const page = await pdf.getPage(i);
-                    const viewport = page.getViewport({ scale: 2.5 });
-
-                    const pageDiv = document.createElement('div');
-                    pageDiv.className = 'page';
-
-                    const canvas = document.createElement('canvas');
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-
-                    await page.render({
-                        canvasContext: canvas.getContext('2d'),
-                        viewport
-                    }).promise;
-
-                    pageDiv.appendChild(canvas);
-                    bookContainer.appendChild(pageDiv);
-                }
-
-                const isMobile = window.innerWidth < 768;
-                const baseWidth = isMobile ? Math.min(window.innerWidth - 36, 390) : 440;
-                baseHeight = Math.round(baseWidth * 1.414);
-
-                pageFlip = new St.PageFlip(bookContainer, {
-                    width: baseWidth,
-                    height: baseHeight,
-                    size: 'fixed',
-                    minWidth: 260,
-                    maxWidth: 600,
-                    minHeight: 370,
-                    maxHeight: 850,
-                    showCover: true,
-                    maxShadowOpacity: 0.5,
-                    mobileScrollSupport: true
-                });
-
-                pageFlip.loadFromHTML(document.querySelectorAll('.page'));
-                document.getElementById('page-info').textContent = `Pág. 1 / ${total}`;
+                    statusBar.textContent = `Carregando página ${i} de${total} (${fileName})...`; const page = await pdf.getPage(i); const viewport = page.getViewport({ scale: 2.5 });  const pageDiv = document.createElement('div'); pageDiv.className = 'page';  const canvas = document.createElement('canvas'); canvas.width = viewport.width; canvas.height = viewport.height;  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;  pageDiv.appendChild(canvas); bookContainer.appendChild(pageDiv); }  const isMobile = window.innerWidth < 768; const baseWidth = isMobile ? Math.min(window.innerWidth - 36, 390) : 440; baseHeight = Math.round(baseWidth * 1.414);  pageFlip = new St.PageFlip(bookContainer, { width: baseWidth, height: baseHeight, size: 'fixed', minWidth: 260, maxWidth: 600, minHeight: 370, maxHeight: 850, showCover: true, maxShadowOpacity: 0.5, mobileScrollSupport: true });  pageFlip.loadFromHTML(document.querySelectorAll('.page')); document.getElementById('page-info').textContent = `Pág. 1 / ${total}`;
 
                 pageFlip.on('flip', (e) => {
-                    document.getElementById('page-info').textContent = `Pág. ${e.data + 1} / ${total}`;
+                    document.getElementById('page-info').textContent = `Pág. ${e.data + 1} /${total}`;
                 });
 
                 statusBar.textContent = 'Manual carregado: arraste as páginas ou use os botões Anterior/Próxima e o zoom até 250%.';
             } catch (err) {
-                statusBar.innerHTML = `O livro não pôde ser montado automaticamente (${err.message}). Confira se <strong>Manual.CRSantos - OFICIAL.pdf</strong> está na mesma pasta do <code>index.html</code>.`;
-            }
-        }
-
-        document.getElementById('btn-prev').addEventListener('click', () => {
-            if (pageFlip) pageFlip.flipPrev();
-        });
-
-        document.getElementById('btn-next').addEventListener('click', () => {
-            if (pageFlip) pageFlip.flipNext();
-        });
-
-        const zoomWrapper = document.getElementById('zoom-wrapper');
-        const btnZoomReset = document.getElementById('btn-zoom-reset');
-
-        function applyZoom() {
-            zoomWrapper.style.transform = `scale(${currentZoom})`;
-            const extra = (baseHeight * currentZoom) - baseHeight;
-            zoomWrapper.style.marginBottom = extra > 0 ? `${extra}px` : '0px';
-            btnZoomReset.textContent = `🔍 ${Math.round(currentZoom * 100)}%`;
-        }
-
-        document.getElementById('btn-zoom-in').addEventListener('click', () => {
-            if (currentZoom < 2.5) {
-                currentZoom = Math.round((currentZoom + 0.25) * 100) / 100;
-                applyZoom();
-            }
-        });
-
-        document.getElementById('btn-zoom-out').addEventListener('click', () => {
-            if (currentZoom > 0.75) {
-                currentZoom = Math.round((currentZoom - 0.25) * 100) / 100;
-                applyZoom();
-            }
-        });
-
-        btnZoomReset.addEventListener('click', () => {
-            currentZoom = 1;
-            applyZoom();
-        });
-
-        function imprimirRecibo() {
-            const nome = document.getElementById('nome').value.trim();
-            const cpf = document.getElementById('cpf').value.trim();
-            const cargo = document.getElementById('cargo').value.trim();
-            const ciente = document.getElementById('check-ciente').checked;
-
-            if (!nome || !cpf || !cargo) {
-                alert('Preencha Nome Completo, CPF/Matrícula e Cargo antes de imprimir.');
-                return;
-            }
-            if (!ciente) {
-                alert('Marque a caixa CIENTE E DE ACORDO antes de imprimir.');
-                return;
-            }
-
-            currentZoom = 1;
-            applyZoom();
-            window.print();
-        }
-
-        window.addEventListener('load', startBook);
-    </script>
-</body>
-</html>
+                statusBar.innerHTML = `O livro não pôde ser montado automaticamente (${err.message}). Confira se <strong>Manual.CRSantos - OFICIAL.pdf</strong> está na
