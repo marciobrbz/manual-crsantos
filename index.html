@@ -4,11 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manual do Colaborador - Consórcio CR Santos</title>
-    
-    <!-- Biblioteca PageFlip (Efeito Livro) -->
-    <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
-    <!-- Biblioteca PDF.js (Leitor de PDF em alta definição) -->
+
+    <!-- PDF.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- PageFlip (Efeito Livro Realista) com backup automático -->
+    <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+    <script>
+        if (!window.St || !window.St.PageFlip) {
+            document.write('<script src="https://unpkg.com/page-flip@2.0.7/dist/js/page-flip.browser.min.js"><\/script>');
+        }
+    </script>
 
     <style>
         * {
@@ -26,7 +31,6 @@
             color: #1e293b;
         }
 
-        /* Barra Superior Fixa */
         header {
             background-color: #0284c7;
             color: white;
@@ -50,7 +54,6 @@
             font-weight: 700;
         }
 
-        /* Controles */
         .controls {
             display: flex;
             align-items: center;
@@ -74,30 +77,14 @@
             transition: background 0.2s, transform 0.1s;
         }
 
-        button:hover, .btn-link:hover {
-            background-color: #075985;
-        }
+        button:hover, .btn-link:hover { background-color: #075985; }
+        button:active, .btn-link:active { transform: scale(0.97); }
 
-        button:active, .btn-link:active {
-            transform: scale(0.97);
-        }
+        .btn-pdf { background-color: #16a34a; border-color: #15803d; }
+        .btn-pdf:hover { background-color: #15803d; }
 
-        .btn-pdf {
-            background-color: #16a34a;
-            border-color: #15803d;
-        }
-        .btn-pdf:hover {
-            background-color: #15803d;
-        }
-
-        .btn-termo {
-            background-color: #f59e0b;
-            border-color: #d97706;
-            color: #fff;
-        }
-        .btn-termo:hover {
-            background-color: #d97706;
-        }
+        .btn-termo { background-color: #f59e0b; border-color: #d97706; color: #fff; }
+        .btn-termo:hover { background-color: #d97706; }
 
         .page-counter {
             background: rgba(0, 0, 0, 0.25);
@@ -109,16 +96,16 @@
             text-align: center;
         }
 
-        /* Área Principal do Livro com suporte a Zoom livre */
+        /* Área do Livro */
         #book-viewport {
             width: 100%;
-            min-height: 78vh;
+            min-height: 75vh;
             overflow: auto;
             display: flex;
-            justify-content: center;
-            align-items: flex-start;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
             padding: 25px 15px;
-            position: relative;
         }
 
         #zoom-wrapper {
@@ -130,24 +117,23 @@
         }
 
         #book-container {
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
         }
 
         .page {
-            background-color: white;
+            background-color: #ffffff;
             overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            border: 1px solid #cbd5e1;
         }
 
         .page canvas {
             width: 100% !important;
             height: 100% !important;
+            display: block;
             object-fit: contain;
         }
 
-        /* Seção: Avaliação de Eficácia + Termo de Ciência */
+        /* Avaliação e Termo de Ciência */
         #avaliacao-section {
             max-width: 850px;
             width: 94%;
@@ -170,11 +156,7 @@
             gap: 10px;
         }
 
-        .doc-header h2 {
-            color: #0284c7;
-            font-size: 1.4rem;
-        }
-
+        .doc-header h2 { color: #0284c7; font-size: 1.4rem; }
         .doc-header span {
             background: #e0f2fe;
             color: #0369a1;
@@ -197,23 +179,13 @@
             gap: 6px;
         }
 
-        .form-group label {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #334155;
-        }
-
-        .form-group input, .form-group select, .form-group textarea {
+        .form-group label { font-size: 0.9rem; font-weight: 600; color: #334155; }
+        .form-group input, .form-group textarea {
             padding: 10px 12px;
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
             font-size: 0.95rem;
             outline: none;
-            transition: border-color 0.2s;
-        }
-
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-            border-color: #0284c7;
         }
 
         .eval-box {
@@ -224,37 +196,17 @@
             margin-bottom: 25px;
         }
 
-        .eval-box h3 {
-            font-size: 1.05rem;
-            color: #0f172a;
-            margin-bottom: 15px;
-        }
+        .eval-box h3 { font-size: 1.05rem; color: #0f172a; margin-bottom: 15px; }
 
         .question-row {
             margin-bottom: 16px;
             padding-bottom: 14px;
             border-bottom: 1px dashed #cbd5e1;
         }
+        .question-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .question-row p { font-size: 0.94rem; font-weight: 600; margin-bottom: 8px; color: #1e293b; }
 
-        .question-row:last-child {
-            border-bottom: none;
-            margin-bottom: 0;
-            padding-bottom: 0;
-        }
-
-        .question-row p {
-            font-size: 0.94rem;
-            font-weight: 600;
-            margin-bottom: 8px;
-            color: #1e293b;
-        }
-
-        .radio-options {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
-
+        .radio-options { display: flex; flex-wrap: wrap; gap: 15px; }
         .radio-options label {
             display: flex;
             align-items: center;
@@ -266,14 +218,8 @@
             border: 1px solid #cbd5e1;
             border-radius: 6px;
         }
+        .radio-options input[type="radio"] { accent-color: #0284c7; width: 16px; height: 16px; }
 
-        .radio-options input[type="radio"] {
-            accent-color: #0284c7;
-            width: 16px;
-            height: 16px;
-        }
-
-        /* Caixa de Ciente e de Acordo */
         .termo-box {
             background: #eff6ff;
             border: 2px solid #3b82f6;
@@ -313,7 +259,6 @@
             flex-shrink: 0;
         }
 
-        /* Área de Assinatura (aparece pronta para assinar ao imprimir) */
         .signature-area {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -341,12 +286,8 @@
             margin-top: 10px;
             box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
         }
+        .btn-print-receipt:hover { background-color: #15803d; }
 
-        .btn-print-receipt:hover {
-            background-color: #15803d;
-        }
-
-        /* Tela de Carregamento */
         #loader {
             position: fixed;
             inset: 0;
@@ -358,17 +299,4 @@
             z-index: 999;
             color: #0284c7;
             font-weight: 600;
-            gap: 15px;
-        }
-
-        .spinner {
-            width: 45px;
-            height: 45px;
-            border: 5px solid #bae6fd;
-            border-top-color: #0284c7;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(3
+            gap:
