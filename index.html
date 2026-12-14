@@ -83,7 +83,7 @@
       background: #1e293b;
     }
 
-    #viewerWrap.tela-cheia-css {
+    #viewerWrap.tela-cheia-ativa {
       position: fixed;
       inset: 0;
       width: 100vw;
@@ -107,7 +107,7 @@
       flex-shrink: 0;
     }
 
-    #viewerWrap.tela-cheia-css .fs-bar {
+    #viewerWrap.tela-cheia-ativa .fs-bar {
       display: flex;
     }
 
@@ -117,6 +117,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      perspective: 1800px;
       overflow: hidden;
       position: relative;
       min-height: 0;
@@ -125,11 +126,23 @@
     .book-sheet {
       width: min(1040px, 96vw);
       height: 100%;
+      transform-style: preserve-3d;
+      transform-origin: left center;
+      transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
       border-radius: 4px;
       background: #ffffff;
       position: relative;
       overflow: hidden;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .book-sheet.virando-proximo {
+      transform: rotateY(-105deg);
+    }
+
+    .book-sheet.virando-anterior {
+      transform-origin: right center;
+      transform: rotateY(105deg);
     }
 
     .book-sheet iframe {
@@ -138,80 +151,6 @@
       border: none;
       display: block;
       background: #ffffff;
-    }
-
-    /* Aba/folha animada que cruza a tela ao virar a página */
-    .flip-flap {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      width: 52%;
-      pointer-events: none;
-      z-index: 10;
-      opacity: 0;
-      background: linear-gradient(
-        to right,
-        rgba(241, 245, 249, 0.96),
-        rgba(255, 255, 255, 0.98) 65%,
-        rgba(15, 23, 42, 0.28) 100%
-      );
-      box-shadow: 10px 0 28px rgba(0, 0, 0, 0.35);
-      transform-origin: left center;
-    }
-
-    .flip-flap.esq {
-      left: 0;
-      transform-origin: left center;
-      background: linear-gradient(
-        to left,
-        rgba(241, 245, 249, 0.96),
-        rgba(255, 255, 255, 0.98) 65%,
-        rgba(15, 23, 42, 0.28) 100%
-      );
-      box-shadow: -10px 0 28px rgba(0, 0, 0, 0.35);
-    }
-
-    .flip-flap.dir {
-      right: 0;
-      transform-origin: right center;
-    }
-
-    @keyframes virarDireita {
-      0% {
-        opacity: 0.92;
-        transform: scaleX(0.08) skewY(-3deg);
-      }
-      50% {
-        opacity: 0.96;
-        transform: scaleX(1) skewY(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: scaleX(0.08) skewY(3deg);
-      }
-    }
-
-    @keyframes virarEsquerda {
-      0% {
-        opacity: 0.92;
-        transform: scaleX(0.08) skewY(3deg);
-      }
-      50% {
-        opacity: 0.96;
-        transform: scaleX(1) skewY(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: scaleX(0.08) skewY(-3deg);
-      }
-    }
-
-    .anim-prox {
-      animation: virarDireita 0.55s ease-in-out forwards;
-    }
-
-    .anim-ant {
-      animation: virarEsquerda 0.55s ease-in-out forwards;
     }
 
     .bottom-nav {
@@ -248,8 +187,7 @@
     </div>
 
     <div id="stage">
-      <div class="book-sheet">
-        <div id="abaAnimada" class="flip-flap dir"></div>
+      <div id="folha" class="book-sheet">
         <iframe id="pdfFrame" src="Manual.CRSantos%20-%20OFICIAL.pdf#view=FitH" title="Manual do Colaborador CR Santos"></iframe>
       </div>
     </div>
@@ -264,41 +202,31 @@
   <script>
     const PDF_URL = "Manual.CRSantos%20-%20OFICIAL.pdf";
     let paginaAtual = 1;
-    let virando = false;
 
-    function virarFolha(direcao, novaPagina) {
-      if (virando) return;
-      virando = true;
-
-      const aba = document.getElementById("abaAnimada");
+    function animarVirada(direcao, novaPagina) {
+      const folha = document.getElementById("folha");
       const frame = document.getElementById("pdfFrame");
+      const classe = direcao === "proxima" ? "virando-proximo" : "virando-anterior";
 
-      aba.classList.remove("esq", "dir", "anim-prox", "anim-ant");
-      if (direcao === "proxima") {
-        aba.classList.add("dir", "anim-prox");
-      } else {
-        aba.classList.add("esq", "anim-ant");
-      }
+      folha.classList.remove("virando-proximo", "virando-anterior");
+      void folha.offsetWidth;
+      folha.classList.add(classe);
 
       setTimeout(function () {
         paginaAtual = novaPagina;
         frame.src = PDF_URL + "#page=" + paginaAtual + "&view=FitH";
         document.getElementById("pageInfo").textContent = "Página " + paginaAtual;
-      }, 240);
-
-      setTimeout(function () {
-        aba.classList.remove("anim-prox", "anim-ant");
-        virando = false;
-      }, 560);
+        folha.classList.remove(classe);
+      }, 320);
     }
 
     function avancarPagina() {
-      virarFolha("proxima", paginaAtual + 1);
+      animarVirada("proxima", paginaAtual + 1);
     }
 
     function voltarPagina() {
       if (paginaAtual > 1) {
-        virarFolha("anterior", paginaAtual - 1);
+        animarVirada("anterior", paginaAtual - 1);
       }
     }
 
@@ -315,15 +243,15 @@
 
     function alternarTelaCheia() {
       const wrap = document.getElementById("viewerWrap");
-      const ativa = wrap.classList.toggle("tela-cheia-css");
+      const ativa = wrap.classList.toggle("tela-cheia-ativa");
       document.body.style.overflow = ativa ? "hidden" : "";
     }
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         const wrap = document.getElementById("viewerWrap");
-        if (wrap.classList.contains("tela-cheia-css")) {
-          wrap.classList.remove("tela-cheia-css");
+        if (wrap.classList.contains("tela-cheia-ativa")) {
+          wrap.classList.remove("tela-cheia-ativa");
           document.body.style.overflow = "";
         }
       }
