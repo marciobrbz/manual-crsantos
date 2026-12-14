@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manual do Colaborador — Consórcio CR Santos</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/css/page-flip.css">
   <style>
     * {
       box-sizing: border-box;
@@ -86,39 +87,27 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      perspective: 1800px;
       overflow: hidden;
       position: relative;
     }
 
-    .book-sheet {
-      width: min(760px, 90vw);
-      height: 100%;
-      max-height: calc(100dvh - 135px);
-      transform-style: preserve-3d;
-      transform-origin: left center;
-      transition: transform 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-      border-radius: 4px;
+    #statusText {
+      font-size: 15px;
+      color: #e2e8f0;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .page-item {
       background: #ffffff;
-      position: relative;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
     }
 
-    .book-sheet.virando-proximo {
-      transform: rotateY(-105deg);
-    }
-
-    .book-sheet.virando-anterior {
-      transform-origin: right center;
-      transform: rotateY(105deg);
-    }
-
-    .book-sheet iframe {
+    .page-item canvas {
       width: 100%;
       height: 100%;
-      border: none;
       display: block;
-      background: #ffffff;
     }
 
     .bottom-nav {
@@ -150,9 +139,8 @@
 
   <div id="viewerWrap">
     <div id="stage">
-      <div id="folha" class="book-sheet">
-        <iframe id="pdfFrame" src="Manual.CRSantos%20-%20OFICIAL.pdf#page=1&view=FitH" title="Manual do Colaborador CR Santos"></iframe>
-      </div>
+      <div id="statusText">Carregando manual...</div>
+      <div id="flipbook"></div>
     </div>
 
     <div class="bottom-nav">
@@ -162,35 +150,128 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
   <script>
-    const PDF_URL = "Manual.CRSantos%20-%20OFICIAL.pdf";
-    let paginaAtual = 1;
+    const PDF_URL = encodeURI("Manual.CRSantos - OFICIAL.pdf");
 
-    function animarVirada(direcao, novaPagina) {
-      const folha = document.getElementById("folha");
-      const frame = document.getElementById("pdfFrame");
-      const classe = direcao === "proxima" ? "virando-proximo" : "virando-anterior";
+    let flipInstance = null;
+    let totalPaginas = 0;
+    let proporcao = 0.707;
+    let canvases = [];
 
-      folha.classList.remove("virando-proximo", "virando-anterior");
-      void folha.offsetWidth;
-      folha.classList.add(classe);
+    function calcularTamanhoPagina() {
+      const stage = document.getElementById("stage");
+      const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      const dispW = Math.max(280, stage.clientWidth - 20);
+      const dispH = Math.max(320, (isFull ? window.innerHeight - 75 : stage.clientHeight) - 10);
 
-      setTimeout(function () {
-        paginaAtual = novaPagina;
-        frame.src = PDF_URL + "#page=" + paginaAtual + "&view=FitH";
-        document.getElementById("pageInfo").textContent = "Página " + paginaAtual;
-        folha.classList.remove(classe);
-      }, 320);
+      // Usa página única ampla para leitura confortável sem ficar minúscula
+      let h = dispH;
+      let w = Math.round(h * proporcao);
+
+      if (w > dispW * 0.92) {
+        w = Math.round(dispW * 0.92);
+        h = Math.round(w / proporcao);
+      }
+
+      return { w, h };
     }
 
-    function avancarPagina() {
-      animarVirada("proxima", paginaAtual + 1);
+    function construirFlip(paginaAtual) {
+      const flipEl = document.getElementById("flipbook");
+      const { w, h } = calcularTamanhoPagina();
+
+      if (flipInstance && typeof flipInstance.destroy === "function") {
+        flipInstance.destroy();
+      }
+
+      flipEl.innerHTML = "";
+      canvases.forEach(function (cvs) {
+        const div = document.createElement("div");
+        div.className = "page-item";
+        div.appendChild(cvs);
+        flipEl.appendChild(div);
+      });
+
+      flipInstance = new St.PageFlip(flipEl, {
+        width: w,
+        height: h,
+        size: "fixed",
+        minWidth: 260,
+        maxWidth: 1400,
+        minHeight: 320,
+        maxHeight: 1800,
+        showCover: false,
+        usePortrait: true,
+        mobileScrollSupport: true
+      });
+
+      flipInstance.loadFromHTML(document.querySelectorAll("#flipbook .page-item"));
+
+      if (typeof paginaAtual === "number" && paginaAtual > 0) {
+        flipInstance.flip(paginaAtual);
+      }
+      atualizarInfo(paginaAtual || 0);
+
+      flipInstance.on("flip", function (e) {
+        atualizarInfo(e.data);
+      });
+    }
+
+    async function iniciarManual() {
+      const statusEl = document.getElementById("statusText");
+
+      try {
+        if (!window.pdfjsLib || !window.St || !window.St.PageFlip) {
+          throw new Error("Bibliotecas não carregaram");
+        }
+
+        // Desativa worker externo para evitar bloqueio ou travamento no navegador
+        pdfjsLib.GlobalWorkerOptions.workerSrc = "";
+
+        const doc = await pdfjsLib.getDocument({
+          url: PDF_URL,
+          disableWorker: true
+        }).promise;
+
+        totalPaginas = doc.numPages;
+        const p1 = await doc.getPage(1);
+        const vp1 = p1.getViewport({ scale: 1 });
+        proporcao = vp1.width / vp1.height;
+
+        canvases = [];
+        for (let i = 1; i <= totalPaginas; i++) {
+          const page = await doc.getPage(i);
+          const vp = page.getViewport({ scale: 2 });
+          const canvas = document.createElement("canvas");
+          const ctx = canvas.getContext("2d");
+          canvas.width = vp.width;
+          canvas.height = vp.height;
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          canvases.push(canvas);
+        }
+
+        statusEl.style.display = "none";
+        construirFlip(0);
+      } catch (err) {
+        statusEl.innerHTML =
+          'Não foi possível carregar o efeito de virar página agora. <br><br>' +
+          '<a href="' + PDF_URL + '" target="_blank" style="color:#93c5fd;font-weight:bold;">Abrir PDF diretamente</a>';
+      }
+    }
+
+    function atualizarInfo(idx) {
+      const atual = Math.min(totalPaginas || 1, (idx || 0) + 1);
+      document.getElementById("pageInfo").textContent = "Página " + atual + " de " + (totalPaginas || 1);
     }
 
     function voltarPagina() {
-      if (paginaAtual > 1) {
-        animarVirada("anterior", paginaAtual - 1);
-      }
+      if (flipInstance) flipInstance.flipPrev();
+    }
+
+    function avancarPagina() {
+      if (flipInstance) flipInstance.flipNext();
     }
 
     function imprimirManual() {
@@ -224,6 +305,17 @@
         window.open(PDF_URL, "_blank");
       }
     }
+
+    document.addEventListener("fullscreenchange", function () {
+      if (flipInstance) {
+        const atual = flipInstance.getCurrentPageIndex();
+        setTimeout(function () {
+          construirFlip(atual);
+        }, 120);
+      }
+    });
+
+    window.addEventListener("load", iniciarManual);
   </script>
 </body>
 </html>
